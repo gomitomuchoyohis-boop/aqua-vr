@@ -1,0 +1,2740 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AQUA-VR | Ecosistema Interactivo VR</title>
+<script src="https://aframe.io/releases/1.7.1/aframe.min.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',Arial,sans-serif;overflow:hidden;background:#011829;color:#eefbff;user-select:none}
+.panel{position:fixed;z-index:10;background:rgba(1,23,41,.76);border:1px solid rgba(126,232,255,.34);border-radius:16px;padding:12px;backdrop-filter:blur(10px);box-shadow:0 8px 28px rgba(0,12,24,.55),inset 0 1px 0 rgba(255,255,255,.08)}
+#hud{top:12px;left:12px;width:212px}
+#hud h2{margin:0 0 6px;color:#7eeeff;font-size:19px;letter-spacing:2px;text-shadow:0 0 12px rgba(96,225,255,.45)}
+#zonaActual,#contador{font-size:13px;margin-bottom:6px}
+#contador{color:#a9f6ff;font-weight:600}
+#brujula{width:80px;height:80px;margin:6px auto 8px;border:2px solid #7eeeff;border-radius:50%;position:relative;background:radial-gradient(circle,#15526d,#042033);box-shadow:inset 0 0 14px rgba(0,0,0,.5)}
+#brujula span{position:absolute;font-size:11px;font-weight:bold;color:#d6f8ff}
+#norte{top:3px;left:34px}#sur{bottom:3px;left:35px}
+#este{right:7px;top:33px}#oeste{left:7px;top:33px}
+#aguja{position:absolute;width:3px;height:29px;background:linear-gradient(180deg,#ff6b6b,#ffb4b4);left:37px;top:9px;transform-origin:bottom center;border-radius:4px;box-shadow:0 0 10px #ff7373}
+#grados{text-align:center;font-size:11px;color:#b9efff;margin-bottom:4px}
+button{border:1px solid rgba(108,226,255,.6);background:linear-gradient(180deg,#0a6389,#064561);color:white;padding:8px 10px;border-radius:10px;cursor:pointer;font-size:13px;margin:3px 0;transition:transform .12s ease,background .2s ease}
+button:hover{background:linear-gradient(180deg,#0c82b0,#085e82)}
+button:active{transform:scale(.97)}
+.botonAncho{width:100%}
+#menuZonas{top:12px;right:12px;width:158px}
+#menuZonas strong{display:block;color:#8cecff;font-size:12px;letter-spacing:.8px;margin-bottom:5px;text-align:center}
+#menuZonas button{width:100%;font-size:12px;padding:7px 8px}
+#info{display:none;left:50%;bottom:18px;transform:translateX(-50%);width:min(420px,92%);max-height:46vh;overflow-y:auto;text-align:center}
+#infoTipo{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.6px;padding:3px 10px;border-radius:999px;margin-bottom:5px;background:rgba(126,232,255,.16);border:1px solid rgba(126,232,255,.45);color:#9ef4ff}
+#infoTipo.hallazgo{background:rgba(255,209,92,.18);border-color:rgba(255,209,92,.55);color:#ffe494}
+#infoTipo.extra{background:rgba(124,255,203,.16);border-color:rgba(124,255,203,.5);color:#9effd7}
+#info h2{color:#86f0ff;margin:2px 0 7px}
+#info p{font-size:14px;line-height:1.45;margin:6px 0;color:#e3f9ff}
+#coleccion{display:none;top:50%;left:50%;transform:translate(-50%,-50%);width:min(490px,92%);max-height:78vh;overflow-y:auto}
+#coleccion h2{color:#80eaff;text-align:center;margin:2px 0 6px}
+.subtituloCol{margin:13px 0 6px;font-size:13px;color:#93efff;letter-spacing:.5px;border-bottom:1px solid rgba(126,232,255,.25);padding-bottom:4px}
+.especie{display:flex;justify-content:space-between;gap:10px;padding:8px 11px;margin:4px 0;border-radius:9px;background:rgba(255,255,255,.07);font-size:13px}
+.especie.descubierta{color:#9effca;background:rgba(24,124,84,.32);border:1px solid rgba(114,255,186,.25)}
+.especie.hallazgo-ok{color:#ffe596;background:rgba(148,104,24,.32);border:1px solid rgba(255,212,102,.32)}
+#aviso{display:none;position:fixed;z-index:30;top:14%;left:50%;transform:translateX(-50%);background:rgba(5,92,118,.93);border:1px solid #94f5ff;padding:13px 20px;border-radius:16px;text-align:center;box-shadow:0 0 28px rgba(73,223,255,.55);width:min(330px,90%);animation:aparecer .38s ease;pointer-events:none}
+#aviso strong{display:block;font-size:16px;color:#c2fbff;margin-bottom:3px}
+#reaccionToast{display:none;position:fixed;z-index:25;top:16px;left:50%;transform:translateX(-50%);background:rgba(2,42,66,.86);border:1px solid rgba(124,255,203,.5);color:#d7fff0;padding:7px 15px;border-radius:999px;font-size:12.5px;backdrop-filter:blur(8px);box-shadow:0 4px 18px rgba(0,0,0,.38);pointer-events:none;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+#etiquetaMira{display:none;position:fixed;z-index:18;top:calc(50% + 28px);left:50%;transform:translateX(-50%);background:rgba(1,28,48,.86);border:1px solid rgba(116,255,208,.65);color:#e9fff8;padding:5px 13px;border-radius:999px;font-size:12.5px;font-weight:600;letter-spacing:.2px;pointer-events:none;box-shadow:0 4px 16px rgba(0,14,26,.55);white-space:nowrap}
+#etiquetaMira small{font-weight:400;color:#9ef5ff;margin-left:5px;font-size:11px}
+@keyframes aparecer{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translate(-50%,0)}}
+#controles{position:fixed;z-index:12;bottom:15px;left:15px;display:grid;grid-template-columns:repeat(3,48px);gap:5px}
+#controles button{height:43px;font-size:18px;background:rgba(4,68,96,.72);touch-action:none}
+#bienvenida{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at 50% 20%,#0b6f8f,#022c44 55%,#011524);display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
+.portada{max-width:540px}
+.portada h1{font-size:clamp(40px,10vw,68px);color:#92f3ff;letter-spacing:6px;margin-bottom:8px;text-shadow:0 0 28px rgba(57,207,255,.75)}
+.portada p{line-height:1.6;color:#d6f8ff}
+.tipInicio{font-size:12.5px;color:#a5f4ff;background:rgba(255,255,255,.07);border:1px solid rgba(126,232,255,.25);border-radius:12px;padding:9px 14px;margin-top:12px}
+#comenzar{padding:14px 28px;font-size:17px;margin-top:15px;box-shadow:0 0 20px rgba(64,218,255,.35)}
+#estadoAudio{font-size:11px;color:#bceeff;margin-top:10px}
+@media(max-width:600px){
+#hud{width:152px;padding:8px}#hud h2{font-size:15px}
+#brujula{width:64px;height:64px}
+#aguja{left:28px;top:7px;height:22px}
+#norte{left:27px}#sur{left:28px}
+#menuZonas{width:122px;padding:7px}
+#menuZonas button{padding:5.5px 4px;font-size:11px}
+#info{bottom:102px;max-height:36vh}
+#controles{bottom:12px;left:10px}
+#reaccionToast{top:auto;bottom:68px;font-size:11.5px}
+}
+</style>
+</head>
+
+<body>
+
+<div id="bienvenida">
+  <div class="portada">
+    <h1>AQUA-VR</h1>
+    <p>Sumérgete como buzo en un ecosistema submarino 360°. Explora bosques de algas, naufragios interactivos y observa cómo la vida marina reacciona cuando te acercas.</p>
+    <p>🐬 Interactúa · 🏴‍☠️ Explora naufragios · 🪼 Descubre</p>
+    <button id="comenzar">🤿 COMENZAR INMERSIÓN</button>
+    <div class="tipInicio">💡 Apunta con la mira central (selección rápida) o toca / haz clic directamente sobre cualquier animal, el barco pirata, el cofre o la lancha.</div>
+    <p id="estadoAudio">Incluye audio submarino dinámico, giroscopio 360° y modo VR.</p>
+  </div>
+</div>
+
+<div id="hud" class="panel">
+  <h2>🌊 AQUA-VR</h2>
+  <div id="zonaActual">📍 Zona: Inicio</div>
+  <div id="contador">🐚 0 / 12 especies descubiertas</div>
+  <div id="brujula">
+    <span id="norte">N</span><span id="sur">S</span>
+    <span id="este">E</span><span id="oeste">O</span>
+    <div id="aguja"></div>
+  </div>
+  <div id="grados">Dirección: 0°</div>
+  <button class="botonAncho" onclick="abrirColeccion()">📖 Mi colección</button>
+  <button id="btnAudio" class="botonAncho" onclick="alternarAudio()">🔊 Sonido</button>
+</div>
+
+<div id="menuZonas" class="panel">
+  <strong>🧭 EXPLORAR ZONAS</strong>
+  <button onclick="goZone('Inicio')">🏝️ Inicio</button>
+  <button onclick="goZone('Arrecife')">🪸 Arrecife</button>
+  <button onclick="goZone('Barco pirata')">🏴‍☠️ Barco pirata</button>
+  <button onclick="goZone('Lancha')">🚣 Lancha</button>
+  <button onclick="goZone('Mamíferos')">🐬 Mamíferos</button>
+  <button onclick="goZone('Caballitos')">🐴 Caballitos</button>
+  <button onclick="goZone('Tortugas')">🐢 Tortugas</button>
+  <button onclick="goZone('Medusas')">🪼 Medusas</button>
+</div>
+
+<div id="info" class="panel">
+  <div id="infoTipo">🐚 Especie de colección</div>
+  <h2 id="animalNombre">Animal</h2>
+  <p id="animalDescripcion"></p>
+  <p id="animalHabitat"></p>
+  <p id="animalAlimentacion"></p>
+  <p id="animalDato"></p>
+  <button onclick="closeInfo()">Cerrar ficha ✖</button>
+</div>
+
+<div id="coleccion" class="panel">
+  <h2>📖 Mi bitácora marina</h2>
+  <p style="text-align:center;font-size:12.5px;margin:0 0 8px;color:#c7f4ff">Descubre las 12 especies principales, fauna extra y hallazgos del naufragio.</p>
+  <div class="subtituloCol" id="tituloPrincipales">🐚 Especies principales (0 / 12)</div>
+  <div id="listaEspecies"></div>
+  <div class="subtituloCol" id="tituloExtras">🌟 Fauna extra del hábitat (0 / 5)</div>
+  <div id="listaExtras"></div>
+  <div class="subtituloCol" id="tituloHallazgos">🏴‍☠️ Hallazgos marítimos (0 / 3)</div>
+  <div id="listaHallazgos"></div>
+  <button class="botonAncho" style="margin-top:10px" onclick="cerrarColeccion()">Volver a explorar</button>
+</div>
+
+<div id="aviso">
+  <strong id="avisoTitulo">✨ ¡Nueva especie descubierta!</strong>
+  <span id="avisoTexto"></span>
+</div>
+
+<div id="reaccionToast"></div>
+<div id="etiquetaMira"></div>
+
+<div id="controles">
+  <div></div><button id="adelante">▲</button><div></div>
+  <button id="izquierda">◀</button>
+  <button id="atras">▼</button>
+  <button id="derecha">▶</button>
+</div>
+
+<a-scene
+  background="color:#033652"
+  fog="type:exponential;color:#054b6b;density:0.0175"
+  renderer="colorManagement:true;toneMapping:ACESFilmic;exposure:1.08;antialias:true"
+  vr-mode-ui="enabled:true">
+
+  <!-- Iluminación submarina atmosférica -->
+  <a-entity light="type:hemisphere;color:#b2f7ff;groundColor:#0a303a;intensity:1.45"></a-entity>
+  <a-entity light="type:directional;color:#dcfbff;intensity:2.15" position="-7 20 9"></a-entity>
+  <a-entity light="type:point;color:#42e4ff;intensity:2.3;distance:42;decay:1.35" position="0 10 -8"></a-entity>
+  <a-entity light="type:point;color:#2ac4e8;intensity:1.9;distance:38;decay:1.4" position="-9 8 -18"></a-entity>
+  <a-entity light="type:point;color:#39c8f5;intensity:1.6;distance:36;decay:1.4" position="2 8 12"></a-entity>
+
+  <!-- Entorno marítimo 360° -->
+  <a-entity cielo-submarino></a-entity>
+  <a-entity terreno-marino></a-entity>
+  <a-entity superficie-agua></a-entity>
+  <a-entity rayos-sol></a-entity>
+  <a-entity particulas-plancton></a-entity>
+  <a-entity columnas-burbujas></a-entity>
+
+  <!-- Naufragios y vegetación realista -->
+  <a-entity id="entBarcoPirata" barco-pirata></a-entity>
+  <a-entity id="entLancha" lancha-enterrada></a-entity>
+  <a-entity vegetacion-marina></a-entity>
+  <a-entity arrecife-detallado></a-entity>
+  <a-entity cardumenes-interactivos></a-entity>
+
+  <!-- Hitboxes interactivos de naufragios (se configuran por JS) -->
+  <a-entity id="objetosInteractivos"></a-entity>
+  <a-entity id="animales"></a-entity>
+
+  <!-- Cámara del buzo: mouse, toque directo, giroscopio 360° y modo VR -->
+  <a-entity id="cameraRig" position="0 1.85 5">
+    <a-camera
+      id="camera"
+      wasd-controls="acceleration:24"
+      look-controls="magicWindowTrackingEnabled:true;touchEnabled:true"
+      raycaster="objects:.clickable;far:34;interval:55">
+
+      <!-- Burbujas sutiles del buzo -->
+      <a-entity burbujas-buzo></a-entity>
+
+      <!-- Cursor central rápido (380 ms) con punto de precisión y anillo reactivo -->
+      <a-entity
+        id="cursorVR"
+        cursor="fuse:true;fuseTimeout:380"
+        position="0 0 -1"
+        geometry="primitive:ring;radiusInner:0.011;radiusOuter:0.019;segmentsTheta:28"
+        material="color:#d8fbff;shader:flat;opacity:0.9"
+        animation__fusing="property:scale;startEvents:fusing;from:1.25 1.25 1.25;to:0.42 0.42 0.42;dur:380;easing:easeOutQuad"
+        animation__reset="property:scale;startEvents:mouseleave;to:1 1 1;dur:110"
+        animation__click="property:scale;startEvents:click;from:0.42 0.42 0.42;to:1.3 1.3 1.3;dur:140"
+        animation__coloron="property:material.color;startEvents:mouseenter;to:#6dffcb;dur:80"
+        animation__coloroff="property:material.color;startEvents:mouseleave;to:#d8fbff;dur:100">
+        <a-circle radius="0.0036" position="0 0 0.001" material="color:#ffffff;shader:flat;opacity:0.95"></a-circle>
+      </a-entity>
+
+      <!-- Etiqueta flotante bajo la mira (solo visible en modo VR) -->
+      <a-text id="vrMiraTexto" value="" position="0 -0.068 -1" align="center" color="#8bffd8" width="0.72" visible="false"></a-text>
+
+      <!-- Ficha flotante 3D (solo visible en modo VR) -->
+      <a-entity id="panelInfoVR" position="0 -0.22 -1.8" visible="false">
+        <a-plane width="1.78" height="1.0" color="#011d33" material="shader:flat;opacity:0.93"></a-plane>
+        <a-plane width="1.82" height="1.04" position="0 0 -0.005" color="#7eeeff" material="shader:flat;opacity:0.7"></a-plane>
+        <a-text id="vrTipo" value="" position="0 0.41 0.01" align="center" color="#ffe494" width="1.25"></a-text>
+        <a-text id="vrTitulo" value="Animal" position="0 0.31 0.01" align="center" color="#86f0ff" width="2.2"></a-text>
+        <a-text id="vrTexto" value="" position="0 0.02 0.01" align="center" color="#e8fbff" width="1.54" wrap-count="46"></a-text>
+        <a-entity position="0 -0.37 0.02">
+          <a-plane id="btnCerrarVR" width="0.68" height="0.15" color="#086a91" material="shader:flat"
+            animation__hover="property:material.color;startEvents:mouseenter;to:#0fa3cc;dur:90"
+            animation__out="property:material.color;startEvents:mouseleave;to:#086a91;dur:90"></a-plane>
+          <a-text value="Cerrar (mira aqui)" position="0 0 0.01" align="center" color="#ffffff" width="1.2"></a-text>
+        </a-entity>
+      </a-entity>
+
+    </a-camera>
+  </a-entity>
+</a-scene>
+
+<script>
+// ==========================================
+// RELIEVE Y TEXTURAS PROCEDURALES (100% LOCAL)
+// ==========================================
+
+function alturaTerreno(x,z){
+  const dunas=Math.sin(x*0.085)*0.38+Math.cos(z*0.08)*0.38+Math.sin((x+z)*0.15)*0.2;
+  const micro=Math.sin(x*0.4-z*0.34)*0.07;
+  const dBarco=Math.hypot(x+14.2,z+12.2);
+  const bancoBarco=Math.max(0,1-dBarco/8.5)*0.58;
+  const dLancha=Math.hypot(x-7.2,z+2.8);
+  const bancoLancha=Math.max(0,1-dLancha/3.8)*0.36;
+  const borde=Math.min(1,Math.hypot(x,z+4)/48);
+  return dunas+micro+bancoBarco+bancoLancha-0.38+borde*borde*3.1;
+}
+
+function crearTexturaCieloSubmarino(){
+  const c=document.createElement("canvas");
+  c.width=32;c.height=256;
+  const ctx=c.getContext("2d");
+  const g=ctx.createLinearGradient(0,0,0,256);
+  g.addColorStop(0.0,"#66ecff");
+  g.addColorStop(0.18,"#18a6c9");
+  g.addColorStop(0.42,"#065478");
+  g.addColorStop(0.62,"#03314b");
+  g.addColorStop(1.0,"#011524");
+  ctx.fillStyle=g;
+  ctx.fillRect(0,0,32,256);
+  const tex=new THREE.CanvasTexture(c);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  return tex;
+}
+
+function crearTexturaArena(){
+  const c=document.createElement("canvas");
+  c.width=c.height=512;
+  const ctx=c.getContext("2d");
+  ctx.fillStyle="#296b70";
+  ctx.fillRect(0,0,512,512);
+
+  for(let y=0;y<512;y+=3){
+    const onda=Math.sin(y/512*Math.PI*18)*0.5+0.5;
+    ctx.fillStyle=`rgb(${Math.round(44+onda*34)},${Math.round(108+onda*46)},${Math.round(108+onda*34)})`;
+    ctx.fillRect(0,y,512,3);
+  }
+  for(let i=0;i<220;i++){
+    ctx.fillStyle=i%2?"rgba(195,230,210,0.06)":"rgba(10,40,46,0.08)";
+    ctx.beginPath();
+    ctx.ellipse(Math.random()*512,Math.random()*512,18+Math.random()*38,3+Math.random()*5,0.08,0,Math.PI*2);
+    ctx.fill();
+  }
+  for(let i=0;i<18000;i++){
+    ctx.fillStyle=Math.random()>0.5?"rgba(215,238,220,0.09)":"rgba(8,36,44,0.11)";
+    ctx.fillRect(Math.random()*512,Math.random()*512,2,2);
+  }
+
+  const tex=new THREE.CanvasTexture(c);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+  tex.repeat.set(17,17);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  return tex;
+}
+
+function crearTexturaBumpArena(){
+  const c=document.createElement("canvas");
+  c.width=c.height=256;
+  const ctx=c.getContext("2d");
+  for(let y=0;y<256;y++){
+    for(let x=0;x<256;x+=2){
+      const v=128+Math.sin(y/256*Math.PI*18+Math.sin(x/256*Math.PI*4)*1.3)*56+(Math.random()-0.5)*24;
+      const g=Math.max(0,Math.min(255,Math.round(v)));
+      ctx.fillStyle=`rgb(${g},${g},${g})`;
+      ctx.fillRect(x,y,2,1);
+    }
+  }
+  const tex=new THREE.CanvasTexture(c);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+  tex.repeat.set(17,17);
+  return tex;
+}
+
+function crearTexturaCausticas(){
+  const c=document.createElement("canvas");
+  c.width=c.height=512;
+  const ctx=c.getContext("2d");
+  ctx.fillStyle="#000000";
+  ctx.fillRect(0,0,512,512);
+  ctx.globalCompositeOperation="lighter";
+
+  for(let i=0;i<72;i++){
+    const x=Math.random()*512,y=Math.random()*512,r=26+Math.random()*66;
+    const grad=ctx.createRadialGradient(x,y,r*0.58,x,y,r);
+    grad.addColorStop(0,"rgba(0,0,0,0)");
+    grad.addColorStop(0.76,"rgba(96,240,255,0.23)");
+    grad.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle=grad;
+    ctx.beginPath();
+    ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fill();
+  }
+
+  const tex=new THREE.CanvasTexture(c);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+  tex.repeat.set(12,12);
+  return tex;
+}
+
+function crearTexturaRayo(){
+  const c=document.createElement("canvas");
+  c.width=64;c.height=256;
+  const ctx=c.getContext("2d");
+  const grad=ctx.createLinearGradient(0,0,0,256);
+  grad.addColorStop(0,"rgba(195,253,255,0.28)");
+  grad.addColorStop(0.42,"rgba(115,238,255,0.1)");
+  grad.addColorStop(1,"rgba(60,210,245,0)");
+  ctx.fillStyle=grad;
+  ctx.fillRect(0,0,64,256);
+  return new THREE.CanvasTexture(c);
+}
+
+function crearTexturaParticula(){
+  const c=document.createElement("canvas");
+  c.width=c.height=64;
+  const ctx=c.getContext("2d");
+  const grad=ctx.createRadialGradient(32,32,2,32,32,30);
+  grad.addColorStop(0,"rgba(225,254,255,0.95)");
+  grad.addColorStop(0.5,"rgba(140,238,255,0.35)");
+  grad.addColorStop(1,"rgba(0,0,0,0)");
+  ctx.fillStyle=grad;
+  ctx.fillRect(0,0,64,64);
+  return new THREE.CanvasTexture(c);
+}
+
+function crearTexturaHojaAlga(colorBase="#1b6b45",colorPunta="#4fb86e",colorVena="#0f422b"){
+  const c=document.createElement("canvas");
+  c.width=128;c.height=256;
+  const ctx=c.getContext("2d");
+  ctx.clearRect(0,0,128,256);
+
+  ctx.beginPath();
+  ctx.moveTo(64,250);
+  for(let i=0;i<=28;i++){
+    const t=i/28,y=250-t*242;
+    const perfil=Math.sin(t*Math.PI)*Math.pow(1-t*0.25,0.7);
+    ctx.lineTo(64+perfil*44+Math.sin(t*Math.PI*9)*6.5*perfil,y);
+  }
+  for(let i=28;i>=0;i--){
+    const t=i/28,y=250-t*242;
+    const perfil=Math.sin(t*Math.PI)*Math.pow(1-t*0.25,0.7);
+    ctx.lineTo(64-perfil*44-Math.cos(t*Math.PI*9)*6.5*perfil,y);
+  }
+  ctx.closePath();
+
+  const grad=ctx.createLinearGradient(64,250,64,8);
+  grad.addColorStop(0,colorVena);
+  grad.addColorStop(0.28,colorBase);
+  grad.addColorStop(0.82,colorPunta);
+  grad.addColorStop(1,"#78d986");
+  ctx.fillStyle=grad;
+  ctx.fill();
+
+  ctx.save();
+  ctx.clip();
+  for(let i=0;i<16;i++){
+    const y=28+i*14;
+    ctx.strokeStyle=i%2?"rgba(165,245,175,0.2)":"rgba(8,42,26,0.22)";
+    ctx.lineWidth=2.4;
+    ctx.beginPath();
+    ctx.moveTo(64,y+10);ctx.quadraticCurveTo(86,y+2,114,y-8);
+    ctx.moveTo(64,y+10);ctx.quadraticCurveTo(42,y+2,14,y-8);
+    ctx.stroke();
+  }
+  ctx.strokeStyle=colorVena;
+  ctx.lineWidth=4;
+  ctx.beginPath();
+  ctx.moveTo(64,250);ctx.quadraticCurveTo(66,130,64,14);
+  ctx.stroke();
+  ctx.restore();
+
+  const tex=new THREE.CanvasTexture(c);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  return tex;
+}
+
+function crearTexturaMadera(base=[84,56,36],conPintura=false){
+  const c=document.createElement("canvas");
+  c.width=c.height=512;
+  const ctx=c.getContext("2d");
+  ctx.fillStyle=`rgb(${base[0]},${base[1]},${base[2]})`;
+  ctx.fillRect(0,0,512,512);
+
+  const alto=64;
+  for(let i=0;i<8;i++){
+    const y=i*alto;
+    const varTono=(i%2?8:-8)+(Math.random()-0.5)*14;
+    ctx.fillStyle=`rgb(${Math.max(20,base[0]+varTono)},${Math.max(18,base[1]+varTono)},${Math.max(14,base[2]+varTono)})`;
+    ctx.fillRect(0,y,512,alto-2);
+
+    if(conPintura){
+      for(let p=0;p<14;p++){
+        ctx.fillStyle=p%2?"rgba(48,118,128,0.48)":"rgba(195,216,214,0.25)";
+        ctx.fillRect(Math.random()*460,y+4+Math.random()*(alto-16),24+Math.random()*75,6+Math.random()*16);
+      }
+    }
+    for(let v=0;v<18;v++){
+      ctx.strokeStyle=v%2?"rgba(22,13,8,0.22)":"rgba(148,116,86,0.12)";
+      ctx.lineWidth=1+Math.random()*1.8;
+      const vy=y+Math.random()*alto;
+      ctx.beginPath();
+      ctx.moveTo(0,vy);
+      ctx.bezierCurveTo(170,vy+(Math.random()-0.5)*8,340,vy+(Math.random()-0.5)*8,512,vy);
+      ctx.stroke();
+    }
+    ctx.fillStyle="rgba(12,8,5,0.72)";
+    ctx.fillRect(0,y+alto-3,512,3);
+    const corte=((i*173)%380)+60;
+    ctx.fillRect(corte,y,3,alto);
+    ctx.fillStyle="rgba(25,20,18,0.75)";
+    [corte-9,corte+11].forEach(cx=>{
+      ctx.beginPath();
+      ctx.arc(cx,y+12,2.5,0,Math.PI*2);
+      ctx.arc(cx,y+alto-14,2.5,0,Math.PI*2);
+      ctx.fill();
+    });
+  }
+  for(let m=0;m<55;m++){
+    const x=Math.random()*512,y=Math.random()*512,r=14+Math.random()*46;
+    const grad=ctx.createRadialGradient(x,y,2,x,y,r);
+    grad.addColorStop(0,"rgba(28,88,62,0.42)");
+    grad.addColorStop(1,"rgba(28,88,62,0)");
+    ctx.fillStyle=grad;
+    ctx.beginPath();
+    ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fill();
+  }
+  for(let b=0;b<120;b++){
+    ctx.fillStyle="rgba(195,212,202,0.45)";
+    ctx.beginPath();
+    ctx.arc(Math.random()*512,Math.random()*512,1.5+Math.random()*3.2,0,Math.PI*2);
+    ctx.fill();
+  }
+  const tex=new THREE.CanvasTexture(c);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+  tex.colorSpace=THREE.SRGBColorSpace;
+  return tex;
+}
+
+function crearTexturaVela(){
+  const c=document.createElement("canvas");
+  c.width=256;c.height=256;
+  const ctx=c.getContext("2d");
+  ctx.beginPath();
+  ctx.moveTo(8,6);ctx.lineTo(248,6);ctx.lineTo(242,208);
+  for(let x=242;x>=8;x-=14){
+    ctx.lineTo(x,Math.min(252,175+Math.abs(Math.sin(x*0.09))*68+Math.cos(x*0.21)*16));
+  }
+  ctx.closePath();
+  const grad=ctx.createLinearGradient(0,0,0,256);
+  grad.addColorStop(0,"rgba(210,206,184,0.88)");
+  grad.addColorStop(0.55,"rgba(154,162,146,0.78)");
+  grad.addColorStop(1,"rgba(96,120,108,0.62)");
+  ctx.fillStyle=grad;
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  ctx.strokeStyle="rgba(68,66,54,0.28)";
+  ctx.lineWidth=1.5;
+  for(let x=36;x<256;x+=36){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,256);ctx.stroke();}
+  for(let y=42;y<256;y+=42){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(256,y);ctx.stroke();}
+  ctx.restore();
+  ctx.globalCompositeOperation="destination-out";
+  [[78,124,18,12],[178,96,15,20],[134,164,22,14],[52,182,12,16],[206,158,14,18]].forEach(([x,y,rx,ry])=>{
+    ctx.beginPath();ctx.ellipse(x,y,rx,ry,0.3,0,Math.PI*2);ctx.fill();
+  });
+  const tex=new THREE.CanvasTexture(c);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  return tex;
+}
+
+function crearTexturaBanderaPirata(){
+  const c=document.createElement("canvas");
+  c.width=256;c.height=160;
+  const ctx=c.getContext("2d");
+  ctx.beginPath();
+  ctx.moveTo(4,10);ctx.lineTo(248,16);ctx.lineTo(222,48);ctx.lineTo(250,82);
+  ctx.lineTo(214,114);ctx.lineTo(242,146);ctx.lineTo(4,150);ctx.closePath();
+  ctx.fillStyle="rgba(22,30,36,0.9)";
+  ctx.fill();
+  ctx.strokeStyle="rgba(218,224,216,0.82)";
+  ctx.lineWidth=8;ctx.lineCap="round";
+  ctx.beginPath();
+  ctx.moveTo(82,56);ctx.lineTo(156,112);
+  ctx.moveTo(156,56);ctx.lineTo(82,112);
+  ctx.stroke();
+  ctx.fillStyle="rgba(224,230,222,0.88)";
+  ctx.beginPath();ctx.arc(119,70,22,0,Math.PI*2);ctx.fill();
+  ctx.fillRect(107,84,24,16);
+  ctx.fillStyle="#161e24";
+  ctx.beginPath();ctx.arc(111,69,5.5,0,Math.PI*2);ctx.arc(127,69,5.5,0,Math.PI*2);ctx.fill();
+  const tex=new THREE.CanvasTexture(c);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  return tex;
+}
+
+function crearTexturaRoca(){
+  const c=document.createElement("canvas");
+  c.width=c.height=256;
+  const ctx=c.getContext("2d");
+  ctx.fillStyle="#2a4c54";
+  ctx.fillRect(0,0,256,256);
+  const colores=["rgba(20,40,46,0.35)","rgba(68,104,108,0.28)","rgba(34,92,68,0.3)","rgba(110,140,136,0.16)"];
+  for(let i=0;i<850;i++){
+    ctx.fillStyle=colores[i%4];
+    ctx.beginPath();
+    ctx.arc(Math.random()*256,Math.random()*256,3+Math.random()*16,0,Math.PI*2);
+    ctx.fill();
+  }
+  const tex=new THREE.CanvasTexture(c);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+  tex.colorSpace=THREE.SRGBColorSpace;
+  return tex;
+}
+
+function crearTexturaCoralAbanico(color="#e56b96"){
+  const c=document.createElement("canvas");
+  c.width=256;c.height=256;
+  const ctx=c.getContext("2d");
+  ctx.strokeStyle=color;ctx.lineCap="round";
+  function rama(x,y,len,ang,grosor,nivel){
+    if(nivel<=0||len<6)return;
+    const x2=x+Math.sin(ang)*len,y2=y-Math.cos(ang)*len;
+    ctx.lineWidth=grosor;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();
+    rama(x2,y2,len*0.76,ang-0.36,grosor*0.72,nivel-1);
+    rama(x2,y2,len*0.76,ang+0.36,grosor*0.72,nivel-1);
+    if(nivel>2)rama(x2,y2,len*0.8,ang+(Math.random()-0.5)*0.18,grosor*0.66,nivel-2);
+  }
+  rama(128,248,54,0,10,6);
+  const tex=new THREE.CanvasTexture(c);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  return tex;
+}
+
+function crearTexturaCoralCerebro(base="#b8844c",surco="#5c3d22"){
+  const c=document.createElement("canvas");
+  c.width=c.height=256;
+  const ctx=c.getContext("2d");
+  ctx.fillStyle=base;
+  ctx.fillRect(0,0,256,256);
+  ctx.strokeStyle=surco;ctx.lineWidth=5;
+  for(let y=8;y<256;y+=16){
+    ctx.beginPath();
+    for(let x=0;x<=256;x+=8){
+      const yy=y+Math.sin(x*0.09+y*0.06)*5.5;
+      if(x===0)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);
+    }
+    ctx.stroke();
+  }
+  const tex=new THREE.CanvasTexture(c);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+  tex.colorSpace=THREE.SRGBColorSpace;
+  return tex;
+}
+
+function crearGeometriaHojaKelp(ancho,largo){
+  const geo=new THREE.PlaneGeometry(ancho,largo,4,9);
+  geo.translate(0,largo*0.5,0);
+  const pos=geo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),y=pos.getY(i),t=y/largo;
+    const borde=Math.abs(x)/(ancho*0.5);
+    pos.setZ(i,Math.sin(t*Math.PI*0.85)*largo*0.18+Math.sin(t*14+(x>0?0:1.6))*borde*0.065);
+    pos.setX(i,x+Math.sin(t*5)*ancho*0.12);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// ==========================================
+// COMPONENTES DE ENTORNO SUBMARINO Y BUZO
+// ==========================================
+
+AFRAME.registerComponent("cielo-submarino",{
+  init:function(){
+    const geo=new THREE.SphereGeometry(98,28,18);
+    const mat=new THREE.MeshBasicMaterial({map:crearTexturaCieloSubmarino(),side:THREE.BackSide,fog:false,depthWrite:false});
+    this.el.setObject3D("mesh",new THREE.Mesh(geo,mat));
+  }
+});
+
+AFRAME.registerComponent("terreno-marino",{
+  init:function(){
+    const geo=new THREE.PlaneGeometry(132,132,76,76);
+    geo.rotateX(-Math.PI/2);
+    const pos=geo.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      pos.setY(i,alturaTerreno(pos.getX(i),pos.getZ(i)));
+    }
+    geo.computeVertexNormals();
+
+    const suelo=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
+      map:crearTexturaArena(),
+      bumpMap:crearTexturaBumpArena(),
+      bumpScale:0.2,
+      roughness:0.92,
+      metalness:0.02
+    }));
+
+    this.texCausticas=crearTexturaCausticas();
+    const capaLuz=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({
+      map:this.texCausticas,
+      transparent:true,
+      opacity:0.46,
+      blending:THREE.AdditiveBlending,
+      depthWrite:false,
+      polygonOffset:true,
+      polygonOffsetFactor:-1
+    }));
+    capaLuz.position.y=0.05;
+
+    const grupo=new THREE.Group();
+    grupo.add(suelo,capaLuz);
+    this.el.setObject3D("mesh",grupo);
+  },
+  tick:function(t){
+    if(!this.texCausticas)return;
+    const s=t*0.000045;
+    this.texCausticas.offset.set(s*1.2,Math.sin(t*0.00025)*0.15+s*0.6);
+  }
+});
+
+AFRAME.registerComponent("superficie-agua",{
+  init:function(){
+    const geo=new THREE.PlaneGeometry(148,148,28,28);
+    geo.rotateX(Math.PI/2);
+    this.tex=crearTexturaCausticas();
+    this.tex.repeat.set(10,10);
+    const malla=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({
+      color:"#57dffb",
+      map:this.tex,
+      transparent:true,
+      opacity:0.4,
+      side:THREE.DoubleSide,
+      depthWrite:false
+    }));
+    malla.position.set(0,14.5,-4);
+    this.el.setObject3D("mesh",malla);
+  },
+  tick:function(t){
+    if(this.tex)this.tex.offset.set(-t*0.00005,t*0.00003);
+  }
+});
+
+AFRAME.registerComponent("rayos-sol",{
+  init:function(){
+    const tex=crearTexturaRayo();
+    const grupo=new THREE.Group();
+    const configs=[
+      [-13,7.4,-11,4.4,0.7,16,0.16],
+      [-5,7.0,-7,3.2,0.5,15,0.13],
+      [2.5,7.0,-10,3.8,0.6,15,-0.1],
+      [7.4,6.7,-3.0,2.9,0.45,15,0.12],
+      [11,6.9,-15,3.6,0.55,15,0.08],
+      [0,7.4,-23,5.0,0.8,16,0.06],
+      [-14,7.0,5,3.8,0.6,15,-0.11],
+      [14,7.0,7,3.8,0.6,15,0.11],
+      [0,7.2,14,4.4,0.7,16,-0.08]
+    ];
+    this.rayos=[];
+    configs.forEach(([x,y,z,rb,rt,h,rotZ],i)=>{
+      const mesh=new THREE.Mesh(
+        new THREE.CylinderGeometry(rt,rb,h,14,1,true),
+        new THREE.MeshBasicMaterial({
+          map:tex,transparent:true,opacity:0.38,side:THREE.DoubleSide,
+          blending:THREE.AdditiveBlending,depthWrite:false
+        })
+      );
+      mesh.position.set(x,y,z);
+      mesh.rotation.z=rotZ;
+      mesh.userData={baseRot:rotZ,fase:i*1.25};
+      grupo.add(mesh);
+      this.rayos.push(mesh);
+    });
+    this.el.setObject3D("mesh",grupo);
+  },
+  tick:function(t){
+    const s=t*0.0004;
+    for(let i=0;i<this.rayos.length;i++){
+      const r=this.rayos[i];
+      r.rotation.z=r.userData.baseRot+Math.sin(s+r.userData.fase)*0.04;
+      r.material.opacity=0.25+Math.sin(s*1.4+r.userData.fase)*0.11;
+    }
+  }
+});
+
+AFRAME.registerComponent("particulas-plancton",{
+  init:function(){
+    const cantidad=460;
+    const posiciones=new Float32Array(cantidad*3);
+    for(let i=0;i<cantidad;i++){
+      posiciones[i*3]=(Math.random()-0.5)*64;
+      posiciones[i*3+1]=0.4+Math.random()*12.5;
+      posiciones[i*3+2]=22-Math.random()*58;
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",new THREE.BufferAttribute(posiciones,3));
+    this.puntos=new THREE.Points(geo,new THREE.PointsMaterial({
+      size:0.14,map:crearTexturaParticula(),transparent:true,opacity:0.58,
+      depthWrite:false,blending:THREE.AdditiveBlending
+    }));
+    this.el.setObject3D("mesh",this.puntos);
+  },
+  tick:function(t){
+    if(!this.puntos)return;
+    this.puntos.rotation.y=Math.sin(t*0.00008)*0.08;
+    this.puntos.position.y=Math.sin(t*0.0003)*0.25;
+  }
+});
+
+// Micro-burbujas sutiles del regulador del buzo
+AFRAME.registerComponent("burbujas-buzo",{
+  init:function(){
+    const grupo=new THREE.Group();
+    const geo=new THREE.SphereGeometry(0.012,6,6);
+    const mat=new THREE.MeshBasicMaterial({color:"#dffcff",transparent:true,opacity:0.32,depthWrite:false});
+    this.lista=[];
+    for(let i=0;i<10;i++){
+      const m=new THREE.Mesh(geo,mat);
+      m.scale.setScalar(0.6+Math.random()*0.9);
+      this.lista.push({m,lado:i%2?1:-1,offset:i*0.38,xBase:0.36+Math.random()*0.18});
+      grupo.add(m);
+    }
+    this.el.setObject3D("mesh",grupo);
+  },
+  tick:function(t){
+    const s=t*0.001;
+    const cicloExhalar=Math.sin(s*1.25);
+    for(let i=0;i<this.lista.length;i++){
+      const b=this.lista[i];
+      const p=(s*0.55+b.offset)%1.9;
+      b.m.position.set(
+        b.lado*(b.xBase+Math.sin(s*4+i)*0.03),
+        -0.48+p*0.72,
+        -0.72-p*0.18
+      );
+      b.m.visible=p<1.45&&(cicloExhalar>-0.35||p>0.25);
+    }
+  }
+});
+
+AFRAME.registerComponent("columnas-burbujas",{
+  init:function(){
+    const grupo=new THREE.Group();
+    const geo=new THREE.SphereGeometry(1,7,7);
+    const mat=new THREE.MeshStandardMaterial({color:"#dffcff",transparent:true,opacity:0.46,roughness:0.06,metalness:0.2});
+    const emisores=[
+      [-10.4,-8.6,14,0.03,0.068,8.0],
+      [-14.6,-12.5,14,0.04,0.085,9.5],
+      [-16.4,-14.4,10,0.035,0.07,8.5],
+      [7.0,-2.9,10,0.025,0.055,6.8],
+      [-4.2,-5.2,8,0.025,0.05,6.0],
+      [5.2,-7.1,8,0.025,0.05,6.0],
+      [-9.5,10.5,8,0.025,0.055,7.2],
+      [10.2,9.2,8,0.025,0.055,7.2]
+    ];
+    this.items=[];
+    emisores.forEach(([ex,ez,cant,rMin,rMax,altura])=>{
+      const baseY=alturaTerreno(ex,ez)+0.35;
+      for(let i=0;i<cant;i++){
+        const m=new THREE.Mesh(geo,mat);
+        m.scale.setScalar(rMin+Math.random()*(rMax-rMin));
+        this.items.push({
+          mesh:m,x:ex+(Math.random()-0.5)*0.65,z:ez+(Math.random()-0.5)*0.65,
+          baseY,altura,vel:0.55+Math.random()*0.65,fase:Math.random()*altura,osc:0.08+Math.random()*0.14
+        });
+        grupo.add(m);
+      }
+    });
+    for(let i=0;i<30;i++){
+      const m=new THREE.Mesh(geo,mat);
+      m.scale.setScalar(0.028+Math.random()*0.042);
+      const x=(Math.random()-0.5)*54,z=18-Math.random()*50;
+      this.items.push({
+        mesh:m,x,z,baseY:alturaTerreno(x,z)+0.2,altura:10.5,
+        vel:0.4+Math.random()*0.45,fase:Math.random()*10,osc:0.18
+      });
+      grupo.add(m);
+    }
+    this.el.setObject3D("mesh",grupo);
+  },
+  tick:function(tiempo){
+    const s=tiempo*0.001;
+    for(let i=0;i<this.items.length;i++){
+      const b=this.items[i];
+      const progreso=(s*b.vel+b.fase)%b.altura;
+      b.mesh.position.set(
+        b.x+Math.sin(s*2.1+b.fase)*b.osc,
+        b.baseY+progreso,
+        b.z+Math.cos(s*1.7+b.fase)*b.osc
+      );
+    }
+  }
+});
+
+// ==========================================
+// 🏴‍☠️ BARCO PIRATA Y COFRE REACTIVO AL BUZO
+// ==========================================
+
+function crearCascoBarco(largo,ancho,alto,segmentosL,segmentosH,mat,roto=false){
+  const geo=new THREE.BufferGeometry();
+  const vertices=[],uvs=[],indices=[];
+  for(let i=0;i<=segmentosL;i++){
+    const u=i/segmentosL,x=(u-0.5)*largo;
+    const manga=u<0.2?(0.68+0.32*Math.sin((u/0.2)*Math.PI*0.5)):(u<0.62?1.0:Math.pow(1-(u-0.62)/0.38,0.68));
+    const arrufo=(u<0.28?(0.28-u)*2.35:0)+(u>0.72?(u-0.72)*1.55:0);
+    const dano=(roto&&u>0.36&&u<0.68)?Math.sin((u-0.36)/0.32*Math.PI)*0.55:0;
+    for(let j=0;j<=segmentosH;j++){
+      const v=j/segmentosH,ang=(v-0.5)*Math.PI;
+      const panza=Math.pow(Math.abs(Math.sin(ang)),0.78)*Math.sign(ang);
+      const alturaBorda=alto+arrufo-(v<0.15||v>0.85?dano*(j===segmentosH?1:0.35):0);
+      vertices.push(x,Math.pow(Math.abs(v-0.5)*2,1.55)*alturaBorda,panza*(ancho*0.5)*manga);
+      uvs.push(u*3.2,v*2.0);
+    }
+  }
+  const fila=segmentosH+1;
+  for(let i=0;i<segmentosL;i++){
+    for(let j=0;j<segmentosH;j++){
+      const a=i*fila+j,b=(i+1)*fila+j,c=(i+1)*fila+(j+1),d=i*fila+(j+1);
+      indices.push(a,b,d,b,c,d);
+    }
+  }
+  geo.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+  geo.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo,mat);
+}
+
+AFRAME.registerComponent("barco-pirata",{
+  init:function(){
+    this.camara=document.getElementById("camera");
+    this.camPos=new THREE.Vector3();
+    this.cofreAbiertoAviso=false;
+    this.anguloTapa=-0.82;
+
+    const texMadera=crearTexturaMadera([78,51,33],false);
+    texMadera.repeat.set(2,1);
+    const matMadera=new THREE.MeshStandardMaterial({map:texMadera,roughness:0.9,metalness:0.04,side:THREE.DoubleSide});
+    const matOscura=new THREE.MeshStandardMaterial({map:crearTexturaMadera([48,32,22],false),roughness:0.92,metalness:0.05});
+    const matHierro=new THREE.MeshStandardMaterial({color:"#2e383d",roughness:0.78,metalness:0.65});
+    const matBronce=new THREE.MeshStandardMaterial({color:"#7c6940",roughness:0.52,metalness:0.72});
+    const matCuerda=new THREE.MeshStandardMaterial({color:"#7b6c52",roughness:0.95});
+    const matVentana=new THREE.MeshStandardMaterial({color:"#ffd98a",emissive:"#d98c2b",emissiveIntensity:0.95,roughness:0.25});
+
+    const raiz=new THREE.Group();
+    const shipX=-14.2,shipZ=-12.2;
+    const baseY=alturaTerreno(shipX,shipZ);
+
+    const barco=new THREE.Group();
+    barco.position.set(shipX,baseY-0.55,shipZ);
+    barco.rotation.set(0.24,0.58,-0.15);
+    barco.add(crearCascoBarco(10.6,3.8,2.25,22,12,matMadera,true));
+
+    const cubierta=new THREE.Mesh(new THREE.BoxGeometry(8.1,0.16,2.95),matOscura);
+    cubierta.position.set(-0.3,1.55,0);
+    barco.add(cubierta);
+
+    for(let i=-3.6;i<=3.4;i+=1.0){
+      const rib=new THREE.Mesh(new THREE.BoxGeometry(0.16,1.15,3.25),matOscura);
+      rib.position.set(i,1.25,0);
+      barco.add(rib);
+    }
+    for(let i=-3.8;i<=3.2;i+=0.9){
+      [-1.58,1.58].forEach((z,idx)=>{
+        if(idx===1&&i>-0.4&&i<1.8)return;
+        const h=0.45+Math.abs(Math.sin(i*2.3))*0.42;
+        const poste=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.065,h,6),matOscura);
+        poste.position.set(i,1.95+h*0.3,z);
+        barco.add(poste);
+      });
+    }
+
+    const cabina=new THREE.Mesh(new THREE.BoxGeometry(2.75,1.45,2.78),matMadera);
+    cabina.position.set(-3.75,2.28,0);
+    barco.add(cabina);
+    const techoPopa=new THREE.Mesh(new THREE.BoxGeometry(3.0,0.18,3.06),matOscura);
+    techoPopa.position.set(-3.72,3.04,0);
+    barco.add(techoPopa);
+
+    [-0.75,0,0.75].forEach(z=>{
+      const marco=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.58,0.48),matOscura);
+      marco.position.set(-5.12,2.38,z);
+      barco.add(marco);
+      const vidrio=new THREE.Mesh(new THREE.PlaneGeometry(0.34,0.44),matVentana);
+      vidrio.rotation.y=-Math.PI/2;
+      vidrio.position.set(-5.2,2.38,z);
+      barco.add(vidrio);
+    });
+
+    [-1.18,1.18].forEach(z=>{
+      const soporte=new THREE.Mesh(new THREE.BoxGeometry(0.45,0.06,0.06),matHierro);
+      soporte.position.set(-5.25,2.92,z);
+      barco.add(soporte);
+      const farol=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.08,0.28,6),matVentana);
+      farol.position.set(-5.42,2.74,z);
+      barco.add(farol);
+      const tapa=new THREE.Mesh(new THREE.ConeGeometry(0.16,0.14,6),matHierro);
+      tapa.position.set(-5.42,2.92,z);
+      barco.add(tapa);
+    });
+
+    const timonGrp=new THREE.Group();
+    timonGrp.position.set(-2.55,3.58,0);
+    const pedestal=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.56,0.18),matOscura);
+    pedestal.position.set(-0.14,-0.25,0);
+    timonGrp.add(pedestal);
+    const aro=new THREE.Mesh(new THREE.TorusGeometry(0.42,0.045,8,20),matOscura);
+    aro.rotation.y=Math.PI/2;
+    timonGrp.add(aro);
+    for(let s=0;s<8;s++){
+      const radio=new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,1.12,6),matOscura);
+      radio.rotation.x=(s/8)*Math.PI;
+      timonGrp.add(radio);
+    }
+    const centroTimon=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.16,10),matBronce);
+    centroTimon.rotation.z=Math.PI/2;
+    timonGrp.add(centroTimon);
+    barco.add(timonGrp);
+
+    const baupres=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.18,3.9,10),matOscura);
+    baupres.position.set(6.2,2.85,0);
+    baupres.rotation.z=-1.18;
+    barco.add(baupres);
+
+    const mastil1=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.24,7.4,10),matOscura);
+    mastil1.position.set(-0.4,5.0,0);
+    mastil1.rotation.z=0.05;
+    barco.add(mastil1);
+    const cofa=new THREE.Mesh(new THREE.CylinderGeometry(0.68,0.48,0.38,10),matOscura);
+    cofa.position.set(-0.52,6.45,0);
+    barco.add(cofa);
+    const verga=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.1,4.6,8),matOscura);
+    verga.position.set(-0.46,5.85,0);
+    verga.rotation.set(Math.PI/2+0.12,0,0);
+    barco.add(verga);
+
+    const geoVela=new THREE.PlaneGeometry(4.2,3.1,10,8);
+    geoVela.translate(0,-1.55,0);
+    this.vela=new THREE.Mesh(geoVela,new THREE.MeshStandardMaterial({
+      map:crearTexturaVela(),transparent:true,alphaTest:0.12,roughness:0.95,side:THREE.DoubleSide
+    }));
+    this.vela.position.set(-0.28,5.8,0);
+    this.vela.rotation.set(0.12,Math.PI/2,0);
+    this.velaBaseZ=new Float32Array(geoVela.attributes.position.count);
+    for(let i=0;i<this.velaBaseZ.length;i++){
+      const curva=Math.sin((Math.abs(geoVela.attributes.position.getY(i))/3.1)*Math.PI)*0.45;
+      geoVela.attributes.position.setZ(i,curva);
+      this.velaBaseZ[i]=curva;
+    }
+    barco.add(this.vela);
+
+    const mastil2=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.19,3.8,9),matOscura);
+    mastil2.position.set(2.55,3.25,0);
+    mastil2.rotation.z=-0.16;
+    barco.add(mastil2);
+
+    const geoBandera=new THREE.PlaneGeometry(1.75,1.08,10,4);
+    geoBandera.translate(0.875,0,0);
+    this.bandera=new THREE.Mesh(geoBandera,new THREE.MeshStandardMaterial({
+      map:crearTexturaBanderaPirata(),transparent:true,alphaTest:0.15,roughness:0.9,side:THREE.DoubleSide
+    }));
+    this.bandera.position.set(-0.56,8.05,0);
+    this.bandera.rotation.y=-0.35;
+    barco.add(this.bandera);
+
+    [
+      [[-0.52,6.35,0.4],[-1.5,2.1,1.6]],
+      [[-0.52,6.35,0.4],[0.5,2.05,1.55]],
+      [[-0.52,6.35,-0.4],[-1.5,2.1,-1.6]],
+      [[-0.52,6.35,-0.4],[0.5,2.05,-1.55]],
+      [[-0.55,8.2,0],[7.5,3.5,0]]
+    ].forEach(([p1,p2])=>{
+      const v1=new THREE.Vector3(...p1),v2=new THREE.Vector3(...p2);
+      const cuerda=new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,v1.distanceTo(v2),5),matCuerda);
+      cuerda.position.copy(v1).add(v2).multiplyScalar(0.5);
+      cuerda.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v2.clone().sub(v1).normalize());
+      barco.add(cuerda);
+    });
+
+    [-1.4,0.4,1.9].forEach(x=>{
+      const canon=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.14,0.95,10),matHierro);
+      canon.rotation.x=Math.PI/2;
+      canon.position.set(x,1.72,1.65);
+      barco.add(canon);
+    });
+    raiz.add(barco);
+
+    // Cofre del tesoro interactivo que se abre más al acercarse el buzo
+    this.cx=-10.4;this.cz=-8.6;
+    const cy=alturaTerreno(this.cx,this.cz);
+    const cofre=new THREE.Group();
+    cofre.position.set(this.cx,cy+0.24,this.cz);
+    cofre.rotation.set(0.08,0.85,-0.1);
+    cofre.add(new THREE.Mesh(new THREE.BoxGeometry(1.22,0.6,0.76),matMadera));
+    [-0.46,0,0.46].forEach(bx=>{
+      const banda=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.63,0.79),matHierro);
+      banda.position.x=bx;
+      cofre.add(banda);
+    });
+    this.tapaPiv=new THREE.Group();
+    this.tapaPiv.position.set(0,0.3,-0.37);
+    this.tapaPiv.rotation.x=this.anguloTapa;
+    const tapa=new THREE.Mesh(new THREE.CylinderGeometry(0.38,0.38,1.22,12,1,false,0,Math.PI),matMadera);
+    tapa.rotation.z=Math.PI/2;
+    tapa.position.set(0,0,0.37);
+    this.tapaPiv.add(tapa);
+    cofre.add(this.tapaPiv);
+
+    this.matOro=new THREE.MeshStandardMaterial({
+      color:"#ffd34d",emissive:"#c98a12",emissiveIntensity:0.55,roughness:0.2,metalness:0.92
+    });
+    const montonOro=new THREE.Mesh(new THREE.SphereGeometry(0.47,14,10),this.matOro);
+    montonOro.scale.set(1.12,0.42,0.68);
+    montonOro.position.set(0,0.29,0.02);
+    cofre.add(montonOro);
+
+    const geoMoneda=new THREE.CylinderGeometry(0.055,0.055,0.018,10);
+    for(let i=0;i<16;i++){
+      const m=new THREE.Mesh(geoMoneda,this.matOro);
+      m.position.set((Math.random()-0.5)*1.45,-0.22+Math.random()*0.05,0.45+Math.random()*0.75);
+      m.rotation.set((Math.random()-0.5)*0.4,0,(Math.random()-0.5)*0.4);
+      cofre.add(m);
+    }
+    this.luzTesoro=new THREE.PointLight("#ffcf5c",2.2,7.2,1.7);
+    this.luzTesoro.position.set(0,0.68,0.18);
+    cofre.add(this.luzTesoro);
+    raiz.add(cofre);
+
+    // Ancla y cadena
+    const ax=-9.2,az=-13.2,ay=alturaTerreno(ax,az);
+    const ancla=new THREE.Group();
+    ancla.position.set(ax,ay+0.35,az);
+    ancla.rotation.set(0.75,0.4,0.45);
+    ancla.add(new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.1,2.2,8),matHierro));
+    const cepo=new THREE.Mesh(new THREE.BoxGeometry(1.15,0.16,0.16),matOscura);
+    cepo.position.y=0.72;
+    ancla.add(cepo);
+    const brazos=new THREE.Mesh(new THREE.TorusGeometry(0.72,0.085,8,16,Math.PI),matHierro);
+    brazos.position.y=-0.38;brazos.rotation.z=Math.PI;
+    ancla.add(brazos);
+    const argolla=new THREE.Mesh(new THREE.TorusGeometry(0.22,0.055,8,14),matHierro);
+    argolla.position.y=1.22;
+    ancla.add(argolla);
+    raiz.add(ancla);
+
+    const curvaCad=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(ax-0.2,ay+0.9,az-0.2),
+      new THREE.Vector3(-10.1,ay+0.12,-12.5),
+      new THREE.Vector3(-10.8,ay+0.55,-11.7),
+      new THREE.Vector3(-11.4,baseY+1.45,-11.0)
+    ]);
+    const geoEslabon=new THREE.TorusGeometry(0.11,0.032,6,10);
+    for(let i=0;i<=18;i++){
+      const e=new THREE.Mesh(geoEslabon,matHierro);
+      e.position.copy(curvaCad.getPoint(i/18));
+      e.rotation.set(i%2?Math.PI/2:0,0.6,0.4);
+      raiz.add(e);
+    }
+
+    [[-11.8,-7.6,0.35,0.5],[-12.7,-8.1,1.3,0.9],[-10.6,-14.6,0.9,-0.4],[-15.8,-8.8,0.4,1.1]].forEach(([bx,bz,rx,rz])=>{
+      const barril=new THREE.Group();
+      barril.position.set(bx,alturaTerreno(bx,bz)+0.26,bz);
+      barril.rotation.set(rx,bx,rz);
+      const cuerpo=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,0.82,12),matMadera);
+      cuerpo.scale.set(1.06,1,1.06);
+      barril.add(cuerpo);
+      [-0.24,0,0.24].forEach(hy=>{
+        const cincho=new THREE.Mesh(new THREE.TorusGeometry(0.34,0.025,6,14),matHierro);
+        cincho.rotation.x=Math.PI/2;cincho.position.y=hy;
+        barril.add(cincho);
+      });
+      raiz.add(barril);
+    });
+
+    this.el.setObject3D("mesh",raiz);
+  },
+  tick:function(tiempo){
+    const s=tiempo*0.001;
+    if(this.vela){
+      const pos=this.vela.geometry.attributes.position;
+      for(let i=0;i<pos.count;i++){
+        const x=pos.getX(i),y=pos.getY(i);
+        pos.setZ(i,this.velaBaseZ[i]+Math.sin(s*1.3+x*1.1+y*0.9)*0.22*Math.min(1,Math.abs(y)/2.8));
+      }
+      pos.needsUpdate=true;
+    }
+    if(this.bandera){
+      const pos=this.bandera.geometry.attributes.position;
+      for(let i=0;i<pos.count;i++){
+        const x=pos.getX(i),y=pos.getY(i);
+        pos.setZ(i,Math.sin(s*2.1-x*2.6+y*0.8)*0.16*(x/1.75));
+      }
+      pos.needsUpdate=true;
+    }
+    let cerca=false;
+    if(this.camara&&this.camara.object3D){
+      this.camara.object3D.getWorldPosition(this.camPos);
+      cerca=Math.hypot(this.camPos.x-this.cx,this.camPos.z-this.cz)<5.2;
+    }
+    const objetivo=cerca?-1.48:-0.62;
+    this.anguloTapa+=(objetivo-this.anguloTapa)*0.06;
+    if(this.tapaPiv)this.tapaPiv.rotation.x=this.anguloTapa;
+    if(this.luzTesoro)this.luzTesoro.intensity=(cerca?4.1:1.9)+Math.sin(s*2.8)*0.45;
+    if(this.matOro)this.matOro.emissiveIntensity=cerca?1.05:0.5;
+    if(cerca&&!this.cofreAbiertoAviso){
+      this.cofreAbiertoAviso=true;
+      mostrarReaccion("💰 El cofre del tesoro se abre al acercarte");
+      sonidoTesoro();
+    }else if(!cerca){
+      this.cofreAbiertoAviso=false;
+    }
+  }
+});
+
+// ==========================================
+// 🚣 LANCHA ENTERRADA EN LA ARENA
+// ==========================================
+
+AFRAME.registerComponent("lancha-enterrada",{
+  init:function(){
+    const matCasco=new THREE.MeshStandardMaterial({map:crearTexturaMadera([86,62,42],true),roughness:0.88,metalness:0.04,side:THREE.DoubleSide});
+    const matMadera=new THREE.MeshStandardMaterial({map:crearTexturaMadera([74,50,34],false),roughness:0.92});
+    const lx=7.2,lz=-2.8,ly=alturaTerreno(lx,lz);
+    const raiz=new THREE.Group();
+
+    const lancha=new THREE.Group();
+    lancha.position.set(lx,ly-0.08,lz);
+    lancha.rotation.set(0.22,-0.78,-0.34);
+    lancha.add(crearCascoBarco(4.1,1.65,0.88,16,10,matCasco,false));
+
+    const b1=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.07,1.42),matMadera);
+    b1.position.set(-0.7,0.52,0);
+    lancha.add(b1);
+    const b2=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.07,1.48),matMadera);
+    b2.position.set(0.35,0.48,0.06);
+    b2.rotation.set(0.18,0.12,-0.14);
+    lancha.add(b2);
+
+    const remo=new THREE.Group();
+    remo.position.set(lx-1.05,ly+0.48,lz+0.85);
+    remo.rotation.set(0.35,0.4,-0.52);
+    remo.add(new THREE.Mesh(new THREE.CylinderGeometry(0.032,0.036,2.15,8),matMadera));
+    const pala=new THREE.Mesh(new THREE.BoxGeometry(0.24,0.68,0.035),matMadera);
+    pala.position.y=0.95;
+    remo.add(pala);
+    raiz.add(remo);
+
+    const botella=new THREE.Mesh(
+      new THREE.CylinderGeometry(0.09,0.095,0.34,10),
+      new THREE.MeshStandardMaterial({color:"#56b597",transparent:true,opacity:0.65,roughness:0.15,metalness:0.1})
+    );
+    botella.position.set(lx-1.65,alturaTerreno(lx-1.65,lz+0.35)+0.06,lz+0.35);
+    botella.rotation.set(1.28,0.5,0.3);
+    raiz.add(botella);
+
+    raiz.add(lancha);
+    this.el.setObject3D("mesh",raiz);
+  }
+});
+
+// ==========================================
+// 🌿 ALGAS MARINAS 360° (KELP + PASTO MARINO)
+// ==========================================
+
+AFRAME.registerComponent("vegetacion-marina",{
+  init:function(){
+    const grupo=new THREE.Group();
+    this.segmentosKelp=[];
+    this.cintas=[];
+
+    const matHojaOsc=new THREE.MeshStandardMaterial({
+      map:crearTexturaHojaAlga("#175e3c","#3da35d","#0d3a24"),
+      transparent:true,alphaTest:0.25,roughness:0.52,metalness:0.04,side:THREE.DoubleSide
+    });
+    const matHojaClara=new THREE.MeshStandardMaterial({
+      map:crearTexturaHojaAlga("#267a44","#66c76d","#154a29"),
+      transparent:true,alphaTest:0.25,roughness:0.48,metalness:0.04,side:THREE.DoubleSide
+    });
+    const matTallo=new THREE.MeshStandardMaterial({color:"#1a5c38",roughness:0.65});
+    const matVejiga=new THREE.MeshStandardMaterial({color:"#52a85c",roughness:0.35});
+    const geoHojaG=crearGeometriaHojaKelp(0.46,1.12);
+    const geoHojaM=crearGeometriaHojaKelp(0.36,0.88);
+    const geoVejiga=new THREE.SphereGeometry(0.045,6,5);
+    geoVejiga.scale(0.85,1.25,0.85);
+
+    const posicionesKelp=[
+      // Frente y arrecife
+      [-7.2,-7.0,4.8],[-8.1,-6.4,3.8],[-6.4,-7.8,4.3],[7.4,-4.8,4.0],[8.5,-4.1,3.4],[9.3,-6.2,4.7],
+      [-3.4,-9.6,3.4],[-1.0,-10.8,3.1],[3.1,-11.7,3.6],[1.2,-13.0,3.2],
+      // Alrededor del barco pirata
+      [-10.8,-5.4,4.2],[-16.8,-9.6,5.5],[-17.6,-13.4,5.9],[-12.2,-15.8,5.1],[-14.8,-17.0,4.6],[-19.5,-7.5,5.2],
+      // Zona profunda / mamíferos
+      [-5.6,-14.8,4.9],[-9.4,-16.8,5.2],[9.8,-14.6,5.1],[-6.8,-20.2,4.8],[7.2,-20.8,4.9],
+      [-1.5,-26.5,5.6],[13.5,-22.5,5.4],[-14.0,-23.5,5.3],
+      // Laterales amplios
+      [12.5,-8.8,5.3],[16.8,-5.5,4.9],[17.4,1.2,4.6],[14.2,5.8,4.2],
+      [-12.4,-2.8,3.9],[-16.5,1.5,4.7],[-15.2,7.2,5.0],[-11.0,9.5,4.4],
+      // Zona trasera (360° detrás del inicio)
+      [-6.5,13.5,4.8],[-2.2,15.8,4.4],[3.6,14.9,5.1],[8.8,12.6,4.5],[12.8,11.2,5.2],[-12.6,14.2,5.0]
+    ];
+
+    posicionesKelp.forEach(([x,z,alturaTotal],idx)=>{
+      const segs=4,altoSeg=alturaTotal/segs;
+      const matHoja=idx%2?matHojaClara:matHojaOsc;
+      let padre=new THREE.Group();
+      padre.position.set(x,alturaTerreno(x,z)-0.08,z);
+      grupo.add(padre);
+
+      for(let s=0;s<segs;s++){
+        const piv=new THREE.Group();
+        piv.position.y=s===0?0:altoSeg;
+        const tallo=new THREE.Mesh(new THREE.CylinderGeometry(0.035-s*0.007,0.042-s*0.007,altoSeg*1.06,5),matTallo);
+        tallo.position.y=altoSeg*0.5;
+        piv.add(tallo);
+
+        for(let h=0;h<3;h++){
+          const nodo=new THREE.Group();
+          nodo.position.y=altoSeg*(0.28+h*0.3);
+          nodo.rotation.y=s*2.1+h*2.09+idx*0.7;
+
+          const vejiga=new THREE.Mesh(geoVejiga,matVejiga);
+          vejiga.position.set(0.06,0.03,0);
+          vejiga.rotation.z=-0.5;
+          nodo.add(vejiga);
+
+          const hoja=new THREE.Mesh(s>=2?geoHojaM:geoHojaG,matHoja);
+          hoja.position.set(0.08,0.04,0);
+          hoja.rotation.z=-0.88-(h%2)*0.22;
+          hoja.rotation.x=((idx+h)%3-1)*0.16;
+          hoja.scale.setScalar(0.78+(1-s/segs)*0.42);
+          nodo.add(hoja);
+          piv.add(nodo);
+        }
+        if(s===segs-1){
+          for(let c=0;c<2;c++){
+            const punta=new THREE.Mesh(geoHojaM,matHoja);
+            punta.position.y=altoSeg;
+            punta.rotation.set(0.2,c*Math.PI+idx,c?0.35:-0.35);
+            punta.scale.setScalar(0.72);
+            piv.add(punta);
+          }
+        }
+        padre.add(piv);
+        this.segmentosKelp.push({obj:piv,seg:s,fase:idx*0.65+x*0.16+z*0.14,amp:0.09+s*0.044,vel:0.85+(idx%4)*0.12});
+        padre=piv;
+      }
+    });
+
+    const geoCinta=new THREE.PlaneGeometry(0.11,1.0,1,4);
+    geoCinta.translate(0,0.5,0);
+    const pCinta=geoCinta.attributes.position;
+    for(let i=0;i<pCinta.count;i++){
+      const y=pCinta.getY(i);
+      pCinta.setX(i,pCinta.getX(i)*(1-y*0.86));
+      pCinta.setZ(i,Math.pow(y,1.8)*0.18);
+    }
+    geoCinta.computeVertexNormals();
+
+    const matsPasto=[
+      new THREE.MeshStandardMaterial({color:"#268755",roughness:0.58,side:THREE.DoubleSide}),
+      new THREE.MeshStandardMaterial({color:"#3ca360",roughness:0.55,side:THREE.DoubleSide}),
+      new THREE.MeshStandardMaterial({color:"#4e8f48",roughness:0.62,side:THREE.DoubleSide})
+    ];
+
+    let seed=42;
+    const rand=()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296;};
+    for(let i=0;i<105;i++){
+      const x=(rand()-0.5)*46;
+      const z=17-rand()*45;
+      if(Math.hypot(x,z-5)<2.8)continue;
+      const mata=new THREE.Group();
+      mata.position.set(x,alturaTerreno(x,z)-0.05,z);
+      const hojas=5+Math.floor(rand()*4);
+      const alturaBase=0.65+rand()*0.98;
+      for(let j=0;j<hojas;j++){
+        const cinta=new THREE.Mesh(geoCinta,matsPasto[(i+j)%3]);
+        cinta.rotation.y=(j/hojas)*Math.PI*2+rand()*0.5;
+        cinta.rotation.x=0.14+rand()*0.26;
+        cinta.scale.set(0.8+rand()*0.55,alturaBase*(0.72+rand()*0.48),1);
+        mata.add(cinta);
+      }
+      grupo.add(mata);
+      this.cintas.push({obj:mata,fase:x*0.28+z*0.24,amp:0.16+rand()*0.1});
+    }
+
+    this.el.setObject3D("mesh",grupo);
+  },
+  tick:function(tiempo){
+    const s=tiempo*0.001;
+    for(let i=0;i<this.segmentosKelp.length;i++){
+      const k=this.segmentosKelp[i];
+      const ang=s*k.vel+k.fase-k.seg*0.82;
+      k.obj.rotation.z=Math.sin(ang)*k.amp;
+      k.obj.rotation.x=Math.cos(ang*0.75)*k.amp*0.55;
+    }
+    for(let i=0;i<this.cintas.length;i++){
+      const c=this.cintas[i];
+      c.obj.rotation.z=Math.sin(s*1.35+c.fase)*c.amp;
+      c.obj.rotation.x=Math.cos(s*1.05+c.fase)*c.amp*0.5;
+    }
+  }
+});
+
+// ==========================================
+// 🪸 ARRECIFE 360° (ROCAS, CORALES Y ANÉMONAS)
+// ==========================================
+
+function crearGeometriaRoca(radio,semilla){
+  const geo=new THREE.DodecahedronGeometry(radio,1);
+  const pos=geo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const vx=pos.getX(i),vy=pos.getY(i),vz=pos.getZ(i);
+    const ruido=0.82+0.26*Math.sin(vx*2.1+semilla)*Math.cos(vz*1.9-semilla)+0.12*Math.sin(vy*3.4+semilla);
+    pos.setXYZ(i,vx*ruido,vy*ruido*(vy<0?0.65:0.95),vz*ruido);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+AFRAME.registerComponent("arrecife-detallado",{
+  init:function(){
+    const grupo=new THREE.Group();
+    const matRoca=new THREE.MeshStandardMaterial({map:crearTexturaRoca(),roughness:0.94,metalness:0.02});
+
+    const rocas=[
+      [-7.8,-8.8,1.9,0.58,1.5],[7.4,-11.8,2.1,0.62,1.65],[2.9,1.9,1.45,0.52,1.15],
+      [-17.2,-10.8,2.6,0.72,2.1],[12.8,-17.5,2.8,0.68,2.2],[-3.2,-16.0,1.75,0.55,1.4],
+      [9.4,-4.2,1.55,0.58,1.25],[-10.6,-3.8,1.7,0.58,1.35],[5.1,-1.8,0.88,0.55,0.75],
+      [-12.0,-6.6,1.15,0.52,0.95],[15.5,4.2,2.4,0.65,1.9],[-14.8,5.5,2.3,0.64,1.8],
+      [-8.5,12.5,2.5,0.68,2.0],[9.6,11.4,2.4,0.66,1.9],[0.8,15.6,2.1,0.58,1.7]
+    ];
+    rocas.forEach(([x,z,r,sy,szRatio],i)=>{
+      const m=new THREE.Mesh(crearGeometriaRoca(r,i*1.9),matRoca);
+      m.scale.set(1.2,sy,szRatio);
+      m.position.set(x,alturaTerreno(x,z)+r*sy*0.36,z);
+      m.rotation.y=i*1.1;
+      grupo.add(m);
+    });
+
+    const corales=[
+      [-4.1,-5.0,"#e45f91","#ff9ec2",1.0],[5.0,-7.0,"#ed8247","#ffbd7a",0.95],
+      [-8.2,-3.2,"#8d5bd1","#c296f5",0.88],[8.2,-5.2,"#dc6484","#ffa8c0",0.9],
+      [-1.1,-12.0,"#e56b64","#ffa49c",0.85],[4.2,-14.0,"#d68936","#f7c87e",1.05],
+      [-10.2,-10.8,"#b55cc7","#e09bed",0.95],[10.8,-9.8,"#e0678a","#ffa6c1",0.92],
+      [12.5,2.5,"#f07c54","#ffc38c",1.05],[-11.8,3.6,"#a663db","#d4a8ff",1.0],
+      [-6.2,10.2,"#e85f99","#ffa8cd",1.05],[6.8,9.8,"#4dc7b5","#9cf5e7",0.98],
+      [1.2,12.4,"#ed8d49","#ffc98a",0.95]
+    ];
+    corales.forEach(([x,z,c1,c2,esc],idx)=>{
+      const cont=new THREE.Group();
+      cont.position.set(x,alturaTerreno(x,z)-0.05,z);
+      cont.scale.setScalar(esc);
+      const m1=new THREE.MeshStandardMaterial({color:c1,roughness:0.78});
+      const m2=new THREE.MeshStandardMaterial({color:c2,roughness:0.72});
+      for(let i=0;i<6;i++){
+        const ang=(i/6)*Math.PI*2+idx*0.4;
+        const h=0.8+((i*37+idx*13)%10)*0.08;
+        const rama=new THREE.Group();
+        rama.rotation.set(Math.cos(ang)*0.42,0,Math.sin(ang)*0.42);
+        const tronco=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.125,h,6),m1);
+        tronco.position.y=h*0.5;
+        rama.add(tronco);
+        const punta=new THREE.Mesh(new THREE.SphereGeometry(0.08,7,5),m2);
+        punta.position.y=h;
+        rama.add(punta);
+        const sub=new THREE.Mesh(new THREE.CylinderGeometry(0.038,0.068,h*0.58,5),m1);
+        sub.position.set(0.16,h*0.72,0);sub.rotation.z=-0.55;
+        rama.add(sub);
+        const subPunta=new THREE.Mesh(new THREE.SphereGeometry(0.055,6,5),m2);
+        subPunta.position.set(0.31,h*0.95,0);
+        rama.add(subPunta);
+        cont.add(rama);
+      }
+      grupo.add(cont);
+    });
+
+    // Anémonas vibrantes (hogar de los peces payaso)
+    this.anemonas=[];
+    [[-3.6,1.2,"#ff6fa5","#ffd1e3"],[4.6,-0.8,"#b27cff","#e3cfff"],[-8.8,7.4,"#ff8a5b","#ffd4c2"],[8.5,6.8,"#52e0c4","#c2fff3"]].forEach(([x,z,c1,c2],idx)=>{
+      const cont=new THREE.Group();
+      cont.position.set(x,alturaTerreno(x,z)+0.04,z);
+      const base=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.4,0.22,12),new THREE.MeshStandardMaterial({color:c1,roughness:0.6}));
+      cont.add(base);
+      const mTent=new THREE.MeshStandardMaterial({color:c2,emissive:c1,emissiveIntensity:0.22,roughness:0.4});
+      for(let i=0;i<14;i++){
+        const a=(i/14)*Math.PI*2,rad=i%2?0.24:0.12;
+        const tMesh=new THREE.Mesh(new THREE.ConeGeometry(0.045,0.48,6),mTent);
+        tMesh.position.set(Math.cos(a)*rad,0.28,Math.sin(a)*rad);
+        tMesh.rotation.set(Math.sin(a)*0.42,0,-Math.cos(a)*0.42);
+        cont.add(tMesh);
+      }
+      grupo.add(cont);
+      this.anemonas.push({obj:cont,fase:idx*1.4});
+    });
+
+    const matC1=new THREE.MeshStandardMaterial({map:crearTexturaCoralCerebro("#c79150","#5c3e1e"),roughness:0.86});
+    const matC2=new THREE.MeshStandardMaterial({map:crearTexturaCoralCerebro("#7aa867","#34522a"),roughness:0.86});
+    [[-3.2,-4.4,0.52,matC1],[4.2,-6.4,0.48,matC2],[-9.2,-7.9,0.56,matC1],[6.1,-4.0,0.42,matC2],[-4.8,9.2,0.54,matC2],[5.8,8.6,0.5,matC1]].forEach(([x,z,r,mat])=>{
+      const m=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),mat);
+      m.scale.set(1.15,0.72,1.08);
+      m.position.set(x,alturaTerreno(x,z)+r*0.32,z);
+      grupo.add(m);
+    });
+
+    this.abanicos=[];
+    const coloresFan=["#f06d9b","#f29954","#b07cf2","#4ecdc4"];
+    const geoFan=new THREE.PlaneGeometry(1.5,1.5);
+    geoFan.translate(0,0.72,0);
+    [[-5.0,-6.0,0.4],[4.0,-8.1,-0.5],[-11.0,-9.6,0.9],[7.9,-3.8,-1.1],[-2.3,-11.0,0.2],[6.2,-10.8,-0.6],[-7.4,10.8,0.5],[7.8,10.1,-0.4]].forEach(([x,z,ry],i)=>{
+      const f=new THREE.Mesh(geoFan,new THREE.MeshStandardMaterial({
+        map:crearTexturaCoralAbanico(coloresFan[i%4]),transparent:true,alphaTest:0.25,roughness:0.7,side:THREE.DoubleSide
+      }));
+      f.position.set(x,alturaTerreno(x,z)-0.05,z);
+      f.rotation.y=ry;
+      f.scale.setScalar(0.8+((i*3)%4)*0.18);
+      grupo.add(f);
+      this.abanicos.push({obj:f,fase:i*1.2});
+    });
+
+    [[-4.9,-4.3,"#d99b38"],[5.8,-6.2,"#c45c8a"],[-9.8,-12.0,"#4ba89b"],[10.8,3.6,"#e0a443"],[-9.6,4.8,"#52b8a8"]].forEach(([x,z,color])=>{
+      const cont=new THREE.Group();
+      cont.position.set(x,alturaTerreno(x,z)-0.04,z);
+      const mat=new THREE.MeshStandardMaterial({color,roughness:0.82,side:THREE.DoubleSide});
+      for(let i=0;i<4;i++){
+        const h=0.45+i*0.18;
+        const tubo=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.085,h,8,1,true),mat);
+        tubo.position.set(Math.cos(i*1.6)*0.16,h*0.5,Math.sin(i*1.6)*0.16);
+        tubo.rotation.set(((i%2)?0.14:-0.12),0,((i>1)?0.14:-0.14));
+        cont.add(tubo);
+      }
+      grupo.add(cont);
+    });
+
+    [[-1.8,-3.4,"#e86f4c"],[3.4,-4.7,"#d95b7a"],[-5.2,-8.2,"#e8a845"],[5.2,-2.5,"#e36857"],[-9.6,-7.5,"#f09d46"],[-2.8,7.6,"#e86f4c"],[4.1,8.2,"#d95b7a"]].forEach(([x,z,color],idx)=>{
+      const estrella=new THREE.Group();
+      estrella.position.set(x,alturaTerreno(x,z)+0.05,z);
+      estrella.rotation.y=idx*0.9;
+      const mat=new THREE.MeshStandardMaterial({color,roughness:0.75});
+      for(let i=0;i<5;i++){
+        const p=new THREE.Group();
+        p.rotation.y=(i/5)*Math.PI*2;
+        const brazo=new THREE.Mesh(new THREE.ConeGeometry(0.085,0.38,6),mat);
+        brazo.scale.set(1,1,0.34);brazo.rotation.x=Math.PI/2;brazo.position.z=0.19;
+        p.add(brazo);
+        estrella.add(p);
+      }
+      grupo.add(estrella);
+    });
+
+    const matConcha=new THREE.MeshStandardMaterial({color:"#e7d7c1",roughness:0.65});
+    [[1.4,-2.6],[-2.6,-2.1],[4.8,-3.9],[-8.4,-6.8],[2.5,6.8],[-5.4,4.2]].forEach(([x,z],i)=>{
+      const concha=new THREE.Mesh(new THREE.ConeGeometry(0.11,0.28,8),matConcha);
+      concha.position.set(x,alturaTerreno(x,z)+0.06,z);
+      concha.rotation.set(1.4,i*1.3,0.2);
+      grupo.add(concha);
+    });
+
+    this.el.setObject3D("mesh",grupo);
+  },
+  tick:function(tiempo){
+    const s=tiempo*0.001;
+    for(let i=0;i<this.abanicos.length;i++){
+      this.abanicos[i].obj.rotation.z=Math.sin(s*0.95+this.abanicos[i].fase)*0.075;
+    }
+    for(let i=0;i<this.anemonas.length;i++){
+      const a=this.anemonas[i];
+      a.obj.scale.set(1+Math.sin(s*1.8+a.fase)*0.07,1+Math.cos(s*1.8+a.fase)*0.08,1+Math.sin(s*1.8+a.fase)*0.07);
+    }
+  }
+});
+
+// ==========================================
+// 🐟 CARDÚMENES 360° QUE ESQUIVAN AL BUZO
+// ==========================================
+
+AFRAME.registerComponent("cardumenes-interactivos",{
+  init:function(){
+    this.camara=document.getElementById("camera");
+    this.camPos=new THREE.Vector3();
+    const grupo=new THREE.Group();
+    const geoCuerpo=new THREE.SphereGeometry(0.22,8,6);
+    geoCuerpo.scale(1.2,0.52,0.34);
+    const geoCola=new THREE.ConeGeometry(0.11,0.22,4);
+    geoCola.rotateZ(-Math.PI/2);
+
+    const bancos=[
+      {cx:-1.0,cy:2.6,cz:-6.2,cant:12,rx:3.4,rz:2.6,vel:0.65,c1:"#7feaff",c2:"#d6fbff"},
+      {cx:-11.5,cy:4.6,cz:-9.8,cant:10,rx:4.2,rz:3.2,vel:0.58,c1:"#ffd859",c2:"#fff4bf"},
+      {cx:10.6,cy:3.2,cz:-2.2,cant:10,rx:3.8,rz:3.0,vel:0.62,c1:"#b8f2ff",c2:"#ffffff"},
+      {cx:0.5,cy:3.4,cz:10.5,cant:10,rx:4.5,rz:3.4,vel:0.55,c1:"#ff9b7a",c2:"#ffe0d4"}
+    ];
+    this.peces=[];
+
+    bancos.forEach((b,bi)=>{
+      const m1=new THREE.MeshStandardMaterial({color:b.c1,roughness:0.22,metalness:0.28});
+      const m2=new THREE.MeshStandardMaterial({color:b.c2,roughness:0.22,metalness:0.2});
+      for(let i=0;i<b.cant;i++){
+        const pez=new THREE.Group();
+        pez.add(new THREE.Mesh(geoCuerpo,m1));
+        const cola=new THREE.Mesh(geoCola,m2);
+        cola.position.x=-0.27;
+        pez.add(cola);
+        const ox=((i%4)-1.5)*0.68;
+        const oy=(Math.floor(i/4)-1)*0.42;
+        const oz=((i%3)-1)*0.68;
+        pez.position.set(b.cx+ox,b.cy+oy,b.cz+oz);
+        grupo.add(pez);
+        this.peces.push({
+          obj:pez,cola,b,ox,oy,oz,
+          fase:bi*2.1+i*0.22,
+          huidaX:0,huidaY:0,huidaZ:0,
+          px:pez.position.x,pz:pez.position.z,yaw:0
+        });
+      }
+    });
+    this.el.setObject3D("mesh",grupo);
+  },
+  tick:function(tiempo){
+    const s=tiempo*0.001;
+    let tieneCam=false;
+    if(this.camara&&this.camara.object3D){
+      this.camara.object3D.getWorldPosition(this.camPos);
+      tieneCam=true;
+    }
+    for(let i=0;i<this.peces.length;i++){
+      const p=this.peces[i],t=s*p.b.vel+p.fase;
+      let tx=p.b.cx+p.ox+Math.sin(t)*p.b.rx;
+      let ty=p.b.cy+p.oy+Math.sin(t*2.1+i)*0.26;
+      let tz=p.b.cz+p.oz+Math.cos(t)*p.b.rz;
+      let asustado=false;
+
+      if(tieneCam){
+        const vx=p.obj.position.x-this.camPos.x;
+        const vy=p.obj.position.y-this.camPos.y;
+        const vz=p.obj.position.z-this.camPos.z;
+        const dist=Math.hypot(vx,vy,vz);
+        if(dist<4.6&&dist>0.05){
+          asustado=true;
+          const f=(4.6-dist)/4.6;
+          p.huidaX+=(vx/dist)*f*0.42;
+          p.huidaY+=(vy/dist)*f*0.18;
+          p.huidaZ+=(vz/dist)*f*0.42;
+        }
+      }
+      p.huidaX*=0.94;p.huidaY*=0.94;p.huidaZ*=0.94;
+      const nx=p.obj.position.x+(tx+p.huidaX-p.obj.position.x)*0.08;
+      const ny=Math.max(alturaTerreno(nx,tz)+0.4,p.obj.position.y+(ty+p.huidaY-p.obj.position.y)*0.08);
+      const nz=p.obj.position.z+(tz+p.huidaZ-p.obj.position.z)*0.08;
+
+      const dx=nx-p.px,dz=nz-p.pz;
+      if(Math.hypot(dx,dz)>0.0005){
+        const objYaw=Math.atan2(-dz,dx);
+        p.yaw+=Math.atan2(Math.sin(objYaw-p.yaw),Math.cos(objYaw-p.yaw))*0.14;
+      }
+      p.px=nx;p.pz=nz;
+      p.obj.position.set(nx,ny,nz);
+      p.obj.rotation.y=p.yaw;
+      p.cola.rotation.y=Math.sin(s*(asustado?26:12)+i)*0.45;
+    }
+  }
+});
+
+// ==========================================
+// CATÁLOGO: 12 ESPECIES + 5 EXTRAS + 3 HALLAZGOS
+// ==========================================
+
+const especies = [
+  {id:"pez-tropical",categoria:"especie",emoji:"🐠",nombre:"Pez tropical",descripcion:"Un pequeño pez de colores brillantes que habita en arrecifes coralinos.",habitat:"Hábitat: arrecifes tropicales.",alimento:"Alimentación: algas, plancton y pequeños invertebrados.",dato:"Dato curioso: muchos peces tropicales se refugian entre los corales cuando detectan un buzo cerca.",color:"#f7a81b",tipo:"pez",posicion:[-3,2.2,-5]},
+  {id:"pez-azul",categoria:"especie",emoji:"🐟",nombre:"Pez azul",descripcion:"Un pez de arrecife con tonalidades azules que se desplaza ágilmente entre las rocas.",habitat:"Hábitat: aguas cálidas y arrecifes.",alimento:"Alimentación: algas y pequeños organismos.",dato:"Dato curioso: sus colores vivos le ayudan a comunicarse y reconocer a otros de su especie.",color:"#1c7fd6",tipo:"pez",posicion:[2,2.2,-7]},
+  {id:"tortuga",categoria:"especie",emoji:"🐢",nombre:"Tortuga marina",descripcion:"Un reptil marino tranquilo que recorre grandes distancias por el océano.",habitat:"Hábitat: mares tropicales y templados.",alimento:"Alimentación: pastos marinos, medusas y crustáceos.",dato:"Dato curioso: puede acompañarte unos instantes nadando con calma si te acercas despacio.",color:"#3b8d63",tipo:"tortuga",posicion:[6,2.4,-9]},
+  {id:"delfin",categoria:"especie",emoji:"🐬",nombre:"Delfín",descripcion:"Un mamífero marino inteligente y sociable que viaja en grupo y se comunica con silbidos.",habitat:"Hábitat: océanos y mares de distintas regiones.",alimento:"Alimentación: peces y calamares.",dato:"Dato curioso: su curiosidad lo lleva a acercarse y rodear suavemente a los buzos.",color:"#6d9ec2",tipo:"delfin",posicion:[-6.0,3.8,-13.0]},
+  {id:"ballena",categoria:"especie",emoji:"🐋",nombre:"Ballena jorobada",descripcion:"Un enorme mamífero marino famoso por sus largos cantos y grandes migraciones.",habitat:"Hábitat: océanos de todo el mundo.",alimento:"Alimentación: principalmente kril y pequeños peces.",dato:"Dato curioso: si te acercas a ella bajo el agua podrás escuchar su canto grave resonar.",color:"#31536e",tipo:"ballena",posicion:[0.5,5.1,-20.5]},
+  {id:"nutria",categoria:"especie",emoji:"🦦",nombre:"Nutria marina",descripcion:"Un mamífero marino curioso que incluso utiliza piedras como herramientas para abrir conchas.",habitat:"Hábitat: costas y bosques de algas del Pacífico norte.",alimento:"Alimentación: erizos, cangrejos y moluscos.",dato:"Dato curioso: suele envolverse en algas gigantes (kelp) para no derivar mientras descansa.",color:"#7f5b42",tipo:"nutria",posicion:[8.5,3.1,-16.5]},
+  {id:"manati",categoria:"especie",emoji:"🦭",nombre:"Manatí",descripcion:"Un mamífero acuático apacible que pasa gran parte del día pastando tranquilamente.",habitat:"Hábitat: aguas costeras, ríos y lagunas cálidas.",alimento:"Alimentación: plantas acuáticas y pastos marinos.",dato:"Dato curioso: también se le conoce como vaca marina y no tiene depredadores naturales.",color:"#728588",tipo:"manati",posicion:[-9.6,2.4,-19.8]},
+  {id:"foca",categoria:"especie",emoji:"🦭",nombre:"Foca",descripcion:"Un mamífero marino ágil con cuerpo hidrodinámico adaptado para bucear.",habitat:"Hábitat: regiones costeras y mares fríos o templados.",alimento:"Alimentación: peces, calamares y crustáceos.",dato:"Dato curioso: se impulsa ondulando sus aletas traseras de lado a lado.",color:"#7e95a6",tipo:"foca",posicion:[-5,2.4,-22]},
+  {id:"lobo-marino",categoria:"especie",emoji:"🦭",nombre:"Lobo marino",descripcion:"Un mamífero marino juguetón capaz de desplazarse con rapidez tanto en el agua como en tierra.",habitat:"Hábitat: costas e islas marinas.",alimento:"Alimentación: peces y calamares.",dato:"Dato curioso: a diferencia de la foca, rema principalmente con sus largas aletas delanteras.",color:"#8d6849",tipo:"lobo",posicion:[5,2.5,-22.5]},
+  {id:"caballito",categoria:"especie",emoji:"🐴",nombre:"Caballito de mar",descripcion:"Un pez pequeño de cuerpo vertical, cabeza alargada y cola prensil en espiral.",habitat:"Hábitat: praderas marinas, manglares y arrecifes.",alimento:"Alimentación: pequeños crustáceos y plancton.",dato:"Dato curioso: en los caballitos de mar, es el macho quien incuba a las crías en su bolsa.",color:"#dfa844",tipo:"caballito",posicion:[-2,1.9,-10]},
+  {id:"dragon-mar",categoria:"especie",emoji:"🐉",nombre:"Dragón de mar",descripcion:"Pariente cercano del caballito de mar con extensiones corporales en forma de hoja.",habitat:"Hábitat: aguas costeras y bosques de algas.",alimento:"Alimentación: diminutos crustáceos y plancton.",dato:"Dato curioso: sus apéndices foliáceos no sirven para nadar, sino para camuflarse entre las algas.",color:"#99b452",tipo:"dragon",posicion:[2,1.9,-12]},
+  {id:"mantarraya",categoria:"especie",emoji:"🪽",nombre:"Mantarraya",descripcion:"Un pez cartilaginoso de cuerpo aplanado y enormes aletas que parecen alas.",habitat:"Hábitat: aguas tropicales y subtropicales.",alimento:"Alimentación: plancton filtrado al nadar.",dato:"Dato curioso: sus aletas cefálicas frontales canalizan el alimento hacia su boca mientras planea.",color:"#3b4f66",tipo:"raya",posicion:[10.2,4.7,-11.0]}
+];
+
+const faunaExtra = [
+  {id:"medusa",categoria:"extra",emoji:"🪼",nombre:"Medusa bioluminiscente",descripcion:"Organismo gelatinoso y translúcido que se impulsa contrayendo suavemente su campana.",habitat:"Hábitat: aguas abiertas y zonas templadas o profundas.",alimento:"Alimentación: plancton y pequeños crustáceos.",dato:"Dato curioso: al detectar movimiento cercano intensifica su brillo natural para ahuyentar depredadores.",color:"#7df2ff",tipo:"medusa"},
+  {id:"pez-globo",categoria:"extra",emoji:"🐡",nombre:"Pez globo",descripcion:"Un pez simpático y tranquilo famoso por su increíble mecanismo de defensa.",habitat:"Hábitat: arrecifes coralinos y fondos arenosos.",alimento:"Alimentación: algas, moluscos e invertebrados.",dato:"Dato curioso: acércate a él y verás cómo se infla rápidamente mostrando sus púas.",color:"#e8c55a",tipo:"globo"},
+  {id:"pulpo",categoria:"extra",emoji:"🐙",nombre:"Pulpo de arrecife",descripcion:"Invertebrado marino sumamente inteligente con ocho brazos flexibles.",habitat:"Hábitat: grietas rocosas, arrecifes y restos de naufragios.",alimento:"Alimentación: cangrejos, almejas y peces pequeños.",dato:"Dato curioso: tiene tres corazones y puede cambiar el color de su piel en segundos al sentirte cerca.",color:"#c75c48",tipo:"pulpo"},
+  {id:"pez-payaso",categoria:"extra",emoji:"🐠",nombre:"Pez payaso",descripcion:"Pequeño pez naranja con franjas blancas que vive en simbiosis con las anémonas.",habitat:"Hábitat: arrecifes cálidos junto a anémonas marinas.",alimento:"Alimentación: zooplancton y pequeñas algas.",dato:"Dato curioso: una capa especial de mucosa lo protege de las picaduras de su anémona.",color:"#ff6a1a",tipo:"payaso"},
+  {id:"cangrejo",categoria:"extra",emoji:"🦀",nombre:"Cangrejo marino",descripcion:"Crustáceo con caparazón protector y un par de pinzas que camina de lado por el fondo.",habitat:"Hábitat: arena, rocas y alrededores de barcos hundidos.",alimento:"Alimentación: algas, restos orgánicos y pequeños moluscos.",dato:"Dato curioso: si te acercas demasiado, corre lateralmente y levanta sus pinzas en señal de alerta.",color:"#d9533f",tipo:"cangrejo"}
+];
+
+const hallazgos = [
+  {id:"barco-pirata",categoria:"hallazgo",emoji:"🏴‍☠️",nombre:"Galeón pirata hundido",descripcion:"Restos de un antiguo barco de madera semienterrado en la arena, con su vela rasgada y bandera aún ondeando.",habitat:"Ubicación: zona oeste del arrecife.",alimento:"Función ecológica: arrecife artificial.",dato:"Dato curioso: los barcos hundidos se cubren de algas y percebes y sirven de hogar seguro para cientos de peces y pulpos.",pos:[-14.0,1.9,-12.0],radio:4.6},
+  {id:"cofre-tesoro",categoria:"hallazgo",emoji:"💰",nombre:"Cofre del tesoro",descripcion:"Un viejo baúl reforzado con hierro lleno de monedas doradas que brillan suavemente bajo los rayos de sol.",habitat:"Ubicación: frente a la proa del galeón.",alimento:"Interacción: su tapa se abre más cuando te acercas.",dato:"Dato curioso: las burbujas que salen del cofre se deben al aire atrapado y la actividad de pequeños organismos bajo la arena.",pos:[-10.4,0.6,-8.6],radio:1.6},
+  {id:"lancha-antigua",categoria:"hallazgo",emoji:"🚣",nombre:"Lancha de madera enterrada",descripcion:"Un pequeño bote de remos con pintura marina desgastada, un remo clavado y una botella de vidrio junto al casco.",habitat:"Ubicación: banco de arena al este del inicio.",alimento:"Función ecológica: refugio para cangrejos y peces pequeños.",dato:"Dato curioso: la madera sumergida en arena con poco oxígeno puede conservar su forma durante muchas décadas.",pos:[7.2,0.5,-2.8],radio:2.4}
+];
+
+const mapaEspecies=Object.fromEntries(especies.map(e=>[e.id,e]));
+const mapaExtras=Object.fromEntries(faunaExtra.map(e=>[e.id,e]));
+
+const descubiertos=new Set();
+const extrasDescubiertos=new Set();
+const hallazgosDescubiertos=new Set();
+
+let audioContext,sonidoActivo=true,ambienteNormal,ambienteLectura;
+let temporizadorAviso,temporizadorReaccion,ultimoCierre=0,ultimoToast=0;
+const cooldownSonidos={};
+const animalesEl=document.getElementById("animales");
+
+function mostrarReaccion(texto){
+  const ahora=performance.now();
+  if(ahora-ultimoToast<2800)return;
+  ultimoToast=ahora;
+  const el=document.getElementById("reaccionToast");
+  el.textContent=texto;
+  el.style.display="block";
+  clearTimeout(temporizadorReaccion);
+  temporizadorReaccion=setTimeout(()=>el.style.display="none",2600);
+}
+
+// ==========================================
+// HELPERS 3D
+// ==========================================
+
+function crearParte(parent,tag,attrs){
+  const el=document.createElement(tag);
+  Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));
+  parent.appendChild(el);
+  return el;
+}
+
+function matPiel(color,roughness=0.34,metalness=0.08,extra=""){
+  return `color:${color};roughness:${roughness};metalness:${metalness};${extra}`;
+}
+
+function esfera(parent,pos,escala,color,rough=0.34){
+  return crearParte(parent,"a-sphere",{
+    position:pos,scale:escala,"segments-width":14,"segments-height":11,material:matPiel(color,rough)
+  });
+}
+
+function ojo(parent,x,y,z,radio=0.075,frenteZ=false){
+  crearParte(parent,"a-sphere",{position:`${x} ${y} ${z}`,radius:radio,"segments-width":10,"segments-height":8,material:"color:#f2f9ff;roughness:0.1;metalness:0.1"});
+  const px=frenteZ?x+(x>=0?radio*0.42:-radio*0.42):x+radio*0.32;
+  const pz=frenteZ?z+radio*0.52:z+(z>=0?radio*0.58:-radio*0.58);
+  crearParte(parent,"a-sphere",{position:`${px} ${y} ${pz}`,radius:radio*0.58,"segments-width":8,"segments-height":6,material:"color:#090d12;roughness:0.04;metalness:0.2"});
+}
+
+function crearPivote(parent,pos,animacion){
+  return crearParte(parent,"a-entity",{position:pos,animation:animacion});
+}
+
+// ==========================================
+// MODELOS 3D DE TODAS LAS ESPECIES
+// ==========================================
+
+function modeloAnimal(tipo,grupo,color){
+  if(tipo==="pez"){
+    const esAzul=color==="#1c7fd6";
+    const acento=esAzul?"#ffe047":"#fff4d6";
+    const franja=esAzul?"#0d2542":"#d9581a";
+    esfera(grupo,"0 0 0","1.05 0.62 0.36",color,0.28);
+    esfera(grupo,"0 -0.22 0","0.78 0.32 0.28",acento,0.35);
+    crearParte(grupo,"a-cylinder",{position:"0.15 0 0",radius:"0.42",height:"0.16",scale:"0.6 1 0.88",rotation:"0 0 90",material:matPiel(franja,0.32)});
+    crearParte(grupo,"a-cylinder",{position:"-0.28 0 0",radius:"0.38",height:"0.14",scale:"0.6 1 0.82",rotation:"0 0 90",material:matPiel(franja,0.32)});
+    crearParte(grupo,"a-cone",{position:"-0.05 0.56 0",rotation:"0 0 18","radius-bottom":"0.36","radius-top":"0.02",height:"0.55",scale:"1.3 1 0.18",material:matPiel(acento,0.25,0.05,"transparent:true;opacity:0.88")});
+    const cola=crearPivote(grupo,"-0.88 0 0","property:rotation;from:0 -24 0;to:0 24 0;dir:alternate;dur:420;loop:true;easing:easeInOutSine");
+    esfera(cola,"-0.32 0.18 0","0.36 0.16 0.06",acento,0.28).setAttribute("rotation","0 0 -24");
+    esfera(cola,"-0.32 -0.18 0","0.36 0.16 0.06",acento,0.28).setAttribute("rotation","0 0 24");
+    ojo(grupo,0.58,0.14,0.24,0.085);
+    ojo(grupo,0.58,0.14,-0.24,0.085);
+  }
+
+  if(tipo==="payaso"){
+    esfera(grupo,"0 0 0","0.62 0.38 0.24","#ff6a1a",0.26);
+    [0.24,-0.02,-0.28].forEach((bx,i)=>{
+      const r=i===1?0.34:0.26;
+      crearParte(grupo,"a-cylinder",{position:`${bx} 0 0`,radius:r,height:"0.085",scale:"0.68 1 0.82",rotation:"0 0 90",material:matPiel("#ffffff",0.26)});
+    });
+    crearParte(grupo,"a-cone",{position:"-0.02 0.34 0",rotation:"0 0 15","radius-bottom":"0.2","radius-top":"0.02",height:"0.26",scale:"1.2 1 0.18",material:matPiel("#ff6a1a",0.28)});
+    const cola=crearPivote(grupo,"-0.52 0 0","property:rotation;from:0 -26 0;to:0 26 0;dir:alternate;dur:340;loop:true;easing:easeInOutSine");
+    esfera(cola,"-0.18 0 0","0.22 0.19 0.04","#ff8138",0.28);
+    ojo(grupo,0.36,0.09,0.16,0.055);
+    ojo(grupo,0.36,0.09,-0.16,0.055);
+  }
+
+  if(tipo==="globo"){
+    const cuerpo=crearParte(grupo,"a-entity",{class:"globo-cuerpo"});
+    esfera(cuerpo,"0 0 0","0.58 0.5 0.48","#e8c55a",0.42);
+    esfera(cuerpo,"0 -0.18 0","0.48 0.34 0.42","#fff4d2",0.48);
+    // Púas que sobresalen más al inflarse
+    const puas=crearParte(cuerpo,"a-entity",{class:"globo-puas",scale:"0.65 0.65 0.65"});
+    for(let i=0;i<14;i++){
+      const phi=Math.acos(1-2*(i+0.5)/14);
+      const theta=Math.PI*(1+Math.sqrt(5))*i;
+      const sx=Math.sin(phi)*Math.cos(theta),sy=Math.cos(phi),sz=Math.sin(phi)*Math.sin(theta);
+      if(sx>0.72)continue;
+      const p=crearParte(puas,"a-cone",{
+        position:`${sx*0.58} ${sy*0.5} ${sz*0.48}`,
+        "radius-bottom":"0.045","radius-top":"0.005",height:"0.19",
+        material:matPiel("#c79b36",0.5)
+      });
+      const dir=new THREE.Vector3(sx,sy,sz).normalize();
+      const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
+      const e=new THREE.Euler().setFromQuaternion(q);
+      p.setAttribute("rotation",`${THREE.MathUtils.radToDeg(e.x)} ${THREE.MathUtils.radToDeg(e.y)} ${THREE.MathUtils.radToDeg(e.z)}`);
+    }
+    const aIzq=crearPivote(cuerpo,"0.05 0 0.44","property:rotation;from:0 -26 0;to:0 26 0;dir:alternate;dur:300;loop:true;easing:easeInOutSine");
+    esfera(aIzq,"-0.06 0 0.1","0.16 0.1 0.04","#fff0bd",0.3);
+    const aDer=crearPivote(cuerpo,"0.05 0 -0.44","property:rotation;from:0 26 0;to:0 -26 0;dir:alternate;dur:300;loop:true;easing:easeInOutSine");
+    esfera(aDer,"-0.06 0 -0.1","0.16 0.1 0.04","#fff0bd",0.3);
+    const cola=crearPivote(cuerpo,"-0.54 0 0","property:rotation;from:0 -25 0;to:0 25 0;dir:alternate;dur:340;loop:true;easing:easeInOutSine");
+    crearParte(cola,"a-cone",{position:"-0.14 0 0",rotation:"0 0 90","radius-bottom":"0.18","radius-top":"0.02",height:"0.3",material:matPiel("#d9b148",0.35)});
+    ojo(cuerpo,0.38,0.18,0.28,0.09);
+    ojo(cuerpo,0.38,0.18,-0.28,0.09);
+  }
+
+  if(tipo==="medusa"){
+    const campana=crearParte(grupo,"a-sphere",{
+      class:"medusa-campana",
+      radius:"0.58","phi-length":"360","theta-length":"102",
+      "segments-width":16,"segments-height":10,
+      material:`color:${color};emissive:${color};emissiveIntensity:0.55;transparent:true;opacity:0.64;roughness:0.15;side:double`,
+      animation:"property:scale;from:1 0.88 1;to:0.86 1.08 0.86;dir:alternate;dur:1350;loop:true;easing:easeInOutSine"
+    });
+    crearParte(campana,"a-sphere",{
+      radius:"0.32",position:"0 0.14 0",
+      material:`color:#ffffff;emissive:${color};emissiveIntensity:0.85;transparent:true;opacity:0.45`
+    });
+    for(let i=0;i<7;i++){
+      const ang=(i/7)*Math.PI*2,rad=i===0?0:0.28;
+      const piv=crearPivote(grupo,`${Math.cos(ang)*rad} -0.04 ${Math.sin(ang)*rad}`,`property:rotation;from:${-12+i*2} 0 -10;to:${12-i*2} 0 10;dir:alternate;dur:${1400+i*150};loop:true;easing:easeInOutSine`);
+      const largo=i===0?1.35:1.05+(i%2)*0.32;
+      crearParte(piv,"a-cylinder",{
+        position:`0 ${-largo*0.5} 0`,"radius-top":"0.028","radius-bottom":"0.008",height:largo,
+        material:`color:${color};emissive:${color};emissiveIntensity:0.45;transparent:true;opacity:0.6`
+      });
+    }
+  }
+
+  if(tipo==="pulpo"){
+    const cabeza=esfera(grupo,"0 0.58 0","0.52 0.62 0.48",color,0.42);
+    cabeza.setAttribute("class","pulpo-piel");
+    const base=esfera(grupo,"0 0.22 0","0.44 0.26 0.44",color,0.42);
+    base.setAttribute("class","pulpo-piel");
+    for(let i=0;i<8;i++){
+      const ang=(i/8)*Math.PI*2;
+      const piv=crearPivote(grupo,`${Math.cos(ang)*0.34} 0.18 ${Math.sin(ang)*0.34}`,`property:rotation;from:${Math.sin(ang)*-10} ${-THREE.MathUtils.radToDeg(ang)} -12;to:${Math.sin(ang)*10} ${-THREE.MathUtils.radToDeg(ang)} 18;dir:alternate;dur:${1100+(i%3)*220};loop:true;easing:easeInOutSine`);
+      const t1=crearParte(piv,"a-cone",{class:"pulpo-piel",position:"0.42 -0.1 0",rotation:"0 0 -104","radius-bottom":"0.13","radius-top":"0.025",height:"0.98",material:matPiel(color,0.44)});
+      t1.setAttribute("segments-radial","7");
+    }
+    ojo(grupo,0.34,0.44,0.22,0.085);
+    ojo(grupo,0.34,0.44,-0.22,0.085);
+  }
+
+  if(tipo==="cangrejo"){
+    esfera(grupo,"0 0.2 0","0.34 0.15 0.42",color,0.38);
+    // Pinzas frontales animadas
+    const pIzq=crearPivote(grupo,"0.26 0.24 0.34","property:rotation;from:0 0 0;to:0 0 28;dir:alternate;dur:850;loop:true;easing:easeInOutSine");
+    esfera(pIzq,"0.18 0.04 0.08","0.2 0.09 0.13","#f06b52",0.35);
+    const pDer=crearPivote(grupo,"0.26 0.24 -0.34","property:rotation;from:0 0 0;to:0 0 28;dir:alternate;dur:850;loop:true;easing:easeInOutSine");
+    esfera(pDer,"0.18 0.04 -0.08","0.2 0.09 0.13","#f06b52",0.35);
+    // 6 patitas
+    for(let i=-1;i<=1;i++){
+      [-1,1].forEach(lado=>{
+        const pata=crearPivote(grupo,`${i*0.14} 0.16 ${lado*0.36}`,`property:rotation;from:${lado*18} 0 0;to:${lado*-10} 0 0;dir:alternate;dur:${360+Math.abs(i)*70};loop:true;easing:easeInOutSine`);
+        crearParte(pata,"a-cylinder",{position:`0 -0.1 ${lado*0.14}`,rotation:`${lado*52} 0 0`,radius:"0.028",height:"0.32",material:matPiel("#b83e2c",0.45)});
+      });
+    }
+    ojo(grupo,0.26,0.36,0.14,0.048);
+    ojo(grupo,0.26,0.36,-0.14,0.048);
+  }
+
+  if(tipo==="delfin"){
+    const vientre="#d9edf7";
+    esfera(grupo,"0 0.04 0","1.48 0.56 0.48",color,0.22);
+    esfera(grupo,"0.08 -0.18 0","1.22 0.34 0.39",vientre,0.26);
+    esfera(grupo,"0.95 0.08 0","0.56 0.42 0.38",color,0.22);
+    esfera(grupo,"1.52 -0.09 0","0.44 0.14 0.17",color,0.22);
+    esfera(grupo,"1.48 -0.14 0","0.38 0.08 0.14",vientre,0.25);
+    crearParte(grupo,"a-cone",{position:"-0.1 0.62 0",rotation:"0 0 28","radius-bottom":"0.26","radius-top":"0.02",height:"0.68",scale:"1.15 1 0.24",material:matPiel(color,0.22)});
+    const aIzq=crearPivote(grupo,"0.32 -0.24 0.38","property:rotation;from:-12 -16 0;to:14 -8 0;dir:alternate;dur:880;loop:true;easing:easeInOutSine");
+    esfera(aIzq,"-0.08 -0.05 0.28","0.38 0.06 0.48",color,0.22);
+    const aDer=crearPivote(grupo,"0.32 -0.24 -0.38","property:rotation;from:12 16 0;to:-14 8 0;dir:alternate;dur:880;loop:true;easing:easeInOutSine");
+    esfera(aDer,"-0.08 -0.05 -0.28","0.38 0.06 0.48",color,0.22);
+    const cola=crearPivote(grupo,"-1.2 0.02 0","property:rotation;from:0 0 -23;to:0 0 23;dir:alternate;dur:560;loop:true;easing:easeInOutSine");
+    crearParte(cola,"a-cone",{position:"-0.36 0 0",rotation:"0 0 90","radius-bottom":"0.34","radius-top":"0.09",height:"0.82",material:matPiel(color,0.22)});
+    esfera(cola,"-0.78 0 0.28","0.3 0.06 0.52",color,0.22).setAttribute("rotation","0 -24 0");
+    esfera(cola,"-0.78 0 -0.28","0.3 0.06 0.52",color,0.22).setAttribute("rotation","0 24 0");
+    ojo(grupo,0.92,0.08,0.34,0.062);
+    ojo(grupo,0.92,0.08,-0.34,0.062);
+  }
+
+  if(tipo==="ballena"){
+    const vientre="#b7cddb";
+    esfera(grupo,"0 0.1 0","2.35 0.92 0.88",color,0.38);
+    esfera(grupo,"0.28 -0.32 0","1.88 0.54 0.72",vientre,0.45);
+    for(let i=-2;i<=2;i++)esfera(grupo,`0.45 -0.68 ${i*0.18}`,"1.35 0.08 0.06","#8ca8ba",0.48);
+    esfera(grupo,"1.85 -0.02 0","0.96 0.48 0.68",color,0.38);
+    esfera(grupo,"1.82 -0.26 0","0.9 0.28 0.62",vientre,0.45);
+    crearParte(grupo,"a-cone",{position:"-0.55 0.95 0",rotation:"0 0 32","radius-bottom":"0.36","radius-top":"0.05",height:"0.52",scale:"1.3 1 0.3",material:matPiel(color,0.38)});
+    const aIzq=crearPivote(grupo,"0.55 -0.28 0.78","property:rotation;from:-18 -18 0;to:20 -10 0;dir:alternate;dur:2600;loop:true;easing:easeInOutSine");
+    esfera(aIzq,"-0.18 0 0.88","0.5 0.1 1.28",color,0.34);
+    esfera(aIzq,"-0.12 -0.04 0.92","0.42 0.07 1.2",vientre,0.38);
+    const aDer=crearPivote(grupo,"0.55 -0.28 -0.78","property:rotation;from:18 18 0;to:-20 10 0;dir:alternate;dur:2600;loop:true;easing:easeInOutSine");
+    esfera(aDer,"-0.18 0 -0.88","0.5 0.1 1.28",color,0.34);
+    esfera(aDer,"-0.12 -0.04 -0.92","0.42 0.07 1.2",vientre,0.38);
+    const cola=crearPivote(grupo,"-2.0 0.06 0","property:rotation;from:0 0 -16;to:0 0 16;dir:alternate;dur:2150;loop:true;easing:easeInOutSine");
+    crearParte(cola,"a-cone",{position:"-0.6 0 0",rotation:"0 0 90","radius-bottom":"0.64","radius-top":"0.14",height:"1.35",material:matPiel(color,0.38)});
+    esfera(cola,"-1.25 0 0.62","0.48 0.1 0.95",color,0.36).setAttribute("rotation","0 -24 0");
+    esfera(cola,"-1.25 0 -0.62","0.48 0.1 0.95",color,0.36).setAttribute("rotation","0 24 0");
+    ojo(grupo,1.52,0.06,0.68,0.085);
+    ojo(grupo,1.52,0.06,-0.68,0.085);
+  }
+
+  if(tipo==="nutria"){
+    const pecho="#b5947a";
+    esfera(grupo,"0 0 0","1.18 0.46 0.44",color,0.72);
+    esfera(grupo,"0.12 -0.14 0","0.9 0.28 0.34",pecho,0.75);
+    esfera(grupo,"0.92 0.22 0","0.44 0.36 0.38",pecho,0.72);
+    esfera(grupo,"1.28 0.2 0","0.12 0.09 0.12","#1c1410",0.25);
+    const cola=crearPivote(grupo,"-0.98 -0.02 0","property:rotation;from:0 0 -13;to:0 0 13;dir:alternate;dur:1100;loop:true;easing:easeInOutSine");
+    esfera(cola,"-0.42 0 0","0.52 0.13 0.16",color,0.72);
+    ojo(grupo,1.12,0.34,0.24,0.058);
+    ojo(grupo,1.12,0.34,-0.24,0.058);
+  }
+
+  if(tipo==="manati"){
+    esfera(grupo,"0 0 0","1.35 0.72 0.64",color,0.58);
+    esfera(grupo,"1.08 0.08 0","0.58 0.46 0.48",color,0.58);
+    esfera(grupo,"1.48 -0.02 0","0.26 0.22 0.3","#889b9e",0.62);
+    const aIzq=crearPivote(grupo,"0.48 -0.36 0.46","property:rotation;from:-10 0 0;to:12 0 0;dir:alternate;dur:1900;loop:true;easing:easeInOutSine");
+    esfera(aIzq,"0 -0.1 0.16","0.26 0.12 0.32",color,0.58);
+    const aDer=crearPivote(grupo,"0.48 -0.36 -0.46","property:rotation;from:10 0 0;to:-12 0 0;dir:alternate;dur:1900;loop:true;easing:easeInOutSine");
+    esfera(aDer,"0 -0.1 -0.16","0.26 0.12 0.32",color,0.58);
+    const cola=crearPivote(grupo,"-1.12 -0.04 0","property:rotation;from:0 0 -12;to:0 0 12;dir:alternate;dur:1950;loop:true;easing:easeInOutSine");
+    crearParte(cola,"a-cylinder",{position:"-0.36 0 0",radius:"0.48",height:"0.11",scale:"1.15 1 1",material:matPiel(color,0.56)});
+    ojo(grupo,1.3,0.22,0.32,0.052);
+    ojo(grupo,1.3,0.22,-0.32,0.052);
+  }
+
+  if(tipo==="foca"||tipo==="lobo"){
+    const esLobo=tipo==="lobo";
+    const vientre=esLobo?"#b39070":"#bccdd8";
+    esfera(grupo,"0 0 0","1.26 0.56 0.48",color,0.3);
+    esfera(grupo,"0.05 -0.18 0","1.0 0.34 0.38",vientre,0.36);
+    esfera(grupo,esLobo?"0.98 0.32 0":"0.94 0.16 0","0.46 0.38 0.36",color,0.3);
+    esfera(grupo,esLobo?"1.36 0.3 0":"1.28 0.14 0","0.22 0.15 0.18",vientre,0.34);
+    esfera(grupo,esLobo?"1.54 0.33 0":"1.45 0.17 0","0.08 0.06 0.08","#16181c",0.18);
+    const rango=esLobo?24:14,durAleta=esLobo?1050:1450,largo=esLobo?0.64:0.36;
+    const aIzq=crearPivote(grupo,"0.34 -0.24 0.42",`property:rotation;from:-${rango} -14 0;to:${rango} 12 0;dir:alternate;dur:${durAleta};loop:true;easing:easeInOutSine`);
+    esfera(aIzq,`-0.08 -0.04 ${largo*0.48}`,`0.34 0.07 ${largo}`,color,0.28);
+    const aDer=crearPivote(grupo,"0.34 -0.24 -0.42",`property:rotation;from:${rango} 14 0;to:-${rango} -12 0;dir:alternate;dur:${durAleta};loop:true;easing:easeInOutSine`);
+    esfera(aDer,`-0.08 -0.04 -${largo*0.48}`,`0.34 0.07 ${largo}`,color,0.28);
+    const animCola=esLobo
+      ?"property:rotation;from:0 0 -14;to:0 0 14;dir:alternate;dur:1150;loop:true;easing:easeInOutSine"
+      :"property:rotation;from:0 -22 0;to:0 22 0;dir:alternate;dur:1080;loop:true;easing:easeInOutSine";
+    const cola=crearPivote(grupo,"-1.04 -0.02 0",animCola);
+    esfera(cola,"-0.38 0 0.15","0.42 0.09 0.18",color,0.3).setAttribute("rotation","0 -14 0");
+    esfera(cola,"-0.38 0 -0.15","0.42 0.09 0.18",color,0.3).setAttribute("rotation","0 14 0");
+    ojo(grupo,1.16,esLobo?0.4:0.24,0.26,0.068);
+    ojo(grupo,1.16,esLobo?0.4:0.24,-0.26,0.068);
+  }
+
+  if(tipo==="tortuga"){
+    const piel="#4ca372",caparazon="#2c5e43";
+    esfera(grupo,"0 0.06 0","0.96 0.34 0.78",caparazon,0.44);
+    crearParte(grupo,"a-torus",{position:"0 -0.02 0",rotation:"90 0 0",radius:"0.78","radius-tubular":"0.07",scale:"1.18 0.96 1",material:matPiel("#88a86b",0.52)});
+    esfera(grupo,"0 -0.12 0","0.84 0.14 0.66","#d8cc9c",0.55);
+    [[0,0.33,0],[0.38,0.26,0],[-0.38,0.26,0],[0,0.25,0.38],[0,0.25,-0.38]].forEach(([x,y,z])=>esfera(grupo,`${x} ${y} ${z}`,"0.26 0.08 0.24","#477d54",0.48));
+    esfera(grupo,"1.06 0.08 0","0.32 0.21 0.24",piel,0.38);
+    const fIzq=crearPivote(grupo,"0.48 -0.06 0.56","property:rotation;from:-22 -18 0;to:26 12 0;dir:alternate;dur:1250;loop:true;easing:easeInOutSine");
+    esfera(fIzq,"-0.08 0 0.42","0.28 0.06 0.62",piel,0.38);
+    const fDer=crearPivote(grupo,"0.48 -0.06 -0.56","property:rotation;from:22 18 0;to:-26 -12 0;dir:alternate;dur:1250;loop:true;easing:easeInOutSine");
+    esfera(fDer,"-0.08 0 -0.42","0.28 0.06 0.62",piel,0.38);
+    const tIzq=crearPivote(grupo,"-0.72 -0.08 0.32","property:rotation;from:-10 0 0;to:10 0 0;dir:alternate;dur:1400;loop:true;easing:easeInOutSine");
+    esfera(tIzq,"-0.18 0 0.14","0.26 0.05 0.2",piel,0.38);
+    const tDer=crearPivote(grupo,"-0.72 -0.08 -0.32","property:rotation;from:10 0 0;to:-10 0 0;dir:alternate;dur:1400;loop:true;easing:easeInOutSine");
+    esfera(tDer,"-0.18 0 -0.14","0.26 0.05 0.2",piel,0.38);
+    ojo(grupo,1.2,0.14,0.16,0.05);
+    ojo(grupo,1.2,0.14,-0.16,0.05);
+  }
+
+  if(tipo==="caballito"){
+    const claro="#f5cf7f";
+    esfera(grupo,"0.05 0.08 0","0.3 0.62 0.26",color,0.42);
+    esfera(grupo,"0.12 0.1 0","0.2 0.48 0.18",claro,0.45);
+    for(let i=-2;i<=2;i++){
+      crearParte(grupo,"a-torus",{position:`0.04 ${i*0.18+0.06} 0`,rotation:"90 0 0",radius:`${0.26-Math.abs(i)*0.03}`,"radius-tubular":"0.025",material:matPiel("#b88228",0.45)});
+    }
+    esfera(grupo,"-0.02 0.68 0","0.19 0.26 0.18",color,0.42);
+    esfera(grupo,"0.12 0.92 0","0.24 0.24 0.2",color,0.42);
+    crearParte(grupo,"a-cone",{position:"0.04 1.18 0",rotation:"0 0 16","radius-bottom":"0.12","radius-top":"0.02",height:"0.2",material:matPiel("#c78f2c",0.45)});
+    crearParte(grupo,"a-cylinder",{position:"0.42 0.88 0",rotation:"0 0 80",radius:"0.055",height:"0.38",material:matPiel(color,0.42)});
+    crearParte(grupo,"a-torus",{position:"-0.02 -0.64 0",radius:"0.22","radius-tubular":"0.068",arc:"280",rotation:"0 0 110",material:matPiel(color,0.42)});
+    crearParte(grupo,"a-torus",{position:"0.02 -0.68 0",radius:"0.11","radius-tubular":"0.045",arc:"240",rotation:"0 0 210",material:matPiel(color,0.42)});
+    const dorsal=crearPivote(grupo,"-0.22 0.18 0","property:rotation;from:0 -28 0;to:0 28 0;dir:alternate;dur:300;loop:true;easing:easeInOutSine");
+    esfera(dorsal,"-0.18 0 0","0.24 0.22 0.03",claro,0.25).setAttribute("material","color:#fff0c2;transparent:true;opacity:0.75;roughness:0.2");
+    ojo(grupo,0.18,0.96,0.17,0.048);
+    ojo(grupo,0.18,0.96,-0.17,0.048);
+  }
+
+  if(tipo==="dragon"){
+    esfera(grupo,"0 0 0","0.22 0.86 0.2",color,0.46);
+    esfera(grupo,"0.08 0.82 0","0.22 0.28 0.2",color,0.46);
+    crearParte(grupo,"a-cylinder",{position:"0.36 0.8 0",rotation:"0 0 84",radius:"0.045",height:"0.38",material:matPiel(color,0.46)});
+    for(let i=0;i<6;i++){
+      const lado=i%2?1:-1;
+      const piv=crearPivote(grupo,`${lado*0.18} ${0.58-i*0.24} 0`,`property:rotation;from:0 0 ${lado*-10};to:0 0 ${lado*20};dir:alternate;dur:${1200+i*140};loop:true;easing:easeInOutSine`);
+      esfera(piv,`${lado*0.24} 0 0`,"0.34 0.11 0.06","#b7d16b",0.5);
+    }
+    ojo(grupo,0.14,0.88,0.16,0.042);
+    ojo(grupo,0.14,0.88,-0.16,0.042);
+  }
+
+  if(tipo==="raya"){
+    const vientre="#d8eaf2";
+    esfera(grupo,"0 0.03 0","0.72 0.2 0.68",color,0.26);
+    esfera(grupo,"0 -0.08 0","0.66 0.12 0.62",vientre,0.34);
+    esfera(grupo,"0.34 -0.02 0.72","0.1 0.09 0.34",color,0.26).setAttribute("rotation","0 -12 0");
+    esfera(grupo,"-0.34 -0.02 0.72","0.1 0.09 0.34",color,0.26).setAttribute("rotation","0 12 0");
+    const alaDer=crearPivote(grupo,"0.42 0 0","property:rotation;from:0 0 -22;to:0 0 26;dir:alternate;dur:1380;loop:true;easing:easeInOutSine");
+    esfera(alaDer,"0.88 0.02 -0.06","1.28 0.075 0.76",color,0.26).setAttribute("rotation","0 -12 0");
+    esfera(alaDer,"0.82 -0.03 -0.06","1.16 0.05 0.68",vientre,0.34).setAttribute("rotation","0 -12 0");
+    const alaIzq=crearPivote(grupo,"-0.42 0 0","property:rotation;from:0 0 22;to:0 0 -26;dir:alternate;dur:1380;loop:true;easing:easeInOutSine");
+    esfera(alaIzq,"-0.88 0.02 -0.06","1.28 0.075 0.76",color,0.26).setAttribute("rotation","0 12 0");
+    esfera(alaIzq,"-0.82 -0.03 -0.06","1.16 0.05 0.68",vientre,0.34).setAttribute("rotation","0 12 0");
+    crearParte(grupo,"a-cone",{position:"0 -0.04 -1.55",rotation:"-90 0 0","radius-bottom":"0.055","radius-top":"0.008",height:"2.2",material:matPiel(color,0.28)});
+    ojo(grupo,0.38,0.11,0.44,0.055,true);
+    ojo(grupo,-0.38,0.11,0.44,0.055,true);
+  }
+}
+
+// ==========================================
+// COMPORTAMIENTO E INTERACCIÓN CON EL BUZO
+// ==========================================
+
+AFRAME.registerComponent("vida-marina",{
+  schema:{
+    tipo:{type:"string",default:"pez"},
+    x:{type:"number",default:0},
+    y:{type:"number",default:2},
+    z:{type:"number",default:-5},
+    fase:{type:"number",default:0},
+    colorBase:{type:"string",default:"#c75c48"},
+    radio:{type:"number",default:1.0}
+  },
+
+  init:function(){
+    this.camara=document.getElementById("camera");
+    this.camPos=new THREE.Vector3();
+    this.curX=this.data.x;
+    this.curY=this.data.y;
+    this.curZ=this.data.z;
+    this.yawActual=0;
+    this.inflado=1;
+    this.camuflado=false;
+    this.yaInteractuo=false;
+  },
+
+  tick:function(tiempo){
+    const d=this.data;
+    const t=tiempo/1000+d.fase;
+    if(!this.camara||!this.camara.object3D)return;
+
+    const cam=this.camara.object3D.getWorldPosition(this.camPos);
+    const vx=this.curX-cam.x;
+    const vy=this.curY-cam.y;
+    const vz=this.curZ-cam.z;
+    const distReal=Math.hypot(vx,vy,vz);
+    const rEsc=d.radio;
+
+    let tx=d.x,ty=d.y+Math.sin(t*1.2)*0.22,tz=d.z;
+    let pitch=0,roll=0,mirarBuzo=false,suavizado=0.055;
+
+    if(d.tipo==="pez"){
+      tx+=Math.sin(t*0.65)*1.7*rEsc;
+      tz+=Math.cos(t*0.65)*1.35*rEsc;
+    }else if(d.tipo==="payaso"){
+      tx+=Math.sin(t*1.05)*0.95;
+      tz+=Math.cos(t*0.95)*0.85;
+      ty=d.y+Math.sin(t*2.1)*0.22;
+    }else if(d.tipo==="globo"){
+      tx+=Math.sin(t*0.42)*1.25;
+      tz+=Math.cos(t*0.42)*1.05;
+      ty=d.y+Math.sin(t*1.3)*0.24;
+    }else if(d.tipo==="medusa"){
+      tx+=Math.sin(t*0.26)*0.95;
+      tz+=Math.cos(t*0.24)*0.95;
+      ty=d.y+Math.sin(t*0.95)*0.72;
+      roll=Math.sin(t*0.7)*0.09;
+      pitch=Math.cos(t*0.65)*0.07;
+    }else if(d.tipo==="pulpo"){
+      tx+=Math.sin(t*0.25)*0.32;
+      tz+=Math.cos(t*0.22)*0.28;
+      ty=alturaTerreno(tx,tz)+0.16;
+    }else if(d.tipo==="cangrejo"){
+      tx+=Math.sin(t*0.55)*1.45;
+      tz+=Math.cos(t*0.28)*0.45;
+      ty=alturaTerreno(tx,tz)+0.02;
+    }else if(d.tipo==="delfin"){
+      tx+=Math.sin(t*0.5)*3.2*rEsc;
+      tz+=Math.cos(t*0.5)*2.2*rEsc;
+      ty=d.y+Math.sin(t*1.5)*0.44;
+      roll=Math.sin(t*0.5)*0.12;
+    }else if(d.tipo==="ballena"){
+      tx+=Math.sin(t*0.16)*4.4;
+      tz+=Math.cos(t*0.16)*2.6;
+      ty=d.y+Math.sin(t*0.36)*0.42;
+      pitch=Math.cos(t*0.36)*0.07;
+      suavizado=0.03;
+    }else if(d.tipo==="nutria"){
+      tx+=Math.sin(t*0.38)*1.7;
+      tz+=Math.cos(t*0.38)*1.3;
+    }else if(d.tipo==="foca"||d.tipo==="lobo"){
+      tx+=Math.sin(t*0.34)*2.4*rEsc;
+      tz+=Math.cos(t*0.34)*1.7*rEsc;
+      ty=d.y+Math.sin(t*0.95)*0.3;
+      pitch=Math.cos(t*0.95)*0.11;
+      roll=Math.sin(t*0.64)*0.1;
+    }else if(d.tipo==="manati"){
+      tx+=Math.sin(t*0.2)*1.5;
+      tz+=Math.cos(t*0.2)*1.1;
+      ty=d.y+Math.sin(t*0.5)*0.22;
+      suavizado=0.035;
+    }else if(d.tipo==="tortuga"){
+      tx+=Math.sin(t*0.25)*2.4*rEsc;
+      tz+=Math.cos(t*0.25)*1.8*rEsc;
+    }else if(d.tipo==="caballito"){
+      tx+=Math.sin(t*0.45)*0.24;
+      ty=d.y+Math.sin(t*1.4)*0.34;
+      pitch=THREE.MathUtils.degToRad(Math.sin(t*1.1)*9);
+      roll=THREE.MathUtils.degToRad(Math.cos(t*0.85)*6);
+      this.yawActual=THREE.MathUtils.degToRad(Math.sin(t*0.6)*18);
+    }else if(d.tipo==="dragon"){
+      tx+=Math.sin(t*0.4)*0.52;
+      ty=d.y+Math.sin(t*1.4)*0.26;
+      pitch=THREE.MathUtils.degToRad(Math.sin(t*0.9)*6);
+      this.yawActual=THREE.MathUtils.degToRad(Math.sin(t*0.5)*14);
+    }else if(d.tipo==="raya"){
+      tx+=Math.sin(t*0.27)*3.6*rEsc;
+      tz+=Math.cos(t*0.27)*2.6*rEsc;
+      ty=d.y+Math.sin(t*0.75)*0.6;
+      pitch=-Math.cos(t*0.75)*0.16;
+      roll=Math.sin(t*0.27)*0.16;
+    }
+
+    // --- REACCIONES VIVAS ANTE EL BUZO ---
+    if(d.tipo==="delfin"&&distReal<7.8){
+      const angOrb=t*0.95+d.fase;
+      tx=cam.x+Math.cos(angOrb)*3.2;
+      tz=cam.z+Math.sin(angOrb)*3.2;
+      ty=Math.max(1.5,cam.y+0.35+Math.sin(t*2.8)*0.36);
+      suavizado=0.045;
+      if(!this.yaInteractuo){
+        this.yaInteractuo=true;
+        mostrarReaccion("🐬 Los delfines se acercan a saludarte");
+        sonidoDelfin();
+      }
+    }else if((d.tipo==="nutria"||d.tipo==="lobo")&&distReal<6.2){
+      const angOrb=t*0.85+d.fase;
+      tx=cam.x+Math.cos(angOrb)*2.9;
+      tz=cam.z+Math.sin(angOrb)*2.9;
+      ty=Math.max(1.3,cam.y+Math.sin(t*2.0)*0.25);
+      suavizado=0.045;
+      if(!this.yaInteractuo){
+        this.yaInteractuo=true;
+        mostrarReaccion(d.tipo==="lobo"?"🦭 El lobo marino nada jugando a tu alrededor":"🦦 La nutria marina se acerca con curiosidad");
+      }
+    }else if(d.tipo==="tortuga"&&distReal<5.6){
+      const ang=Math.atan2(vz,vx)+0.35;
+      tx=cam.x+Math.cos(ang)*3.1;
+      tz=cam.z+Math.sin(ang)*3.1;
+      ty=Math.max(1.3,cam.y+0.15);
+      suavizado=0.032;
+      if(!this.yaInteractuo){
+        this.yaInteractuo=true;
+        mostrarReaccion("🐢 La tortuga marina nada tranquilamente junto a ti");
+      }
+    }else if(d.tipo==="ballena"&&distReal<12.5){
+      ty+=0.45;
+      if(!this.yaInteractuo){
+        this.yaInteractuo=true;
+        mostrarReaccion("🐋 Escuchas el canto profundo de la ballena jorobada");
+        sonidoBallena();
+      }
+    }else if(d.tipo==="raya"&&distReal<6.5){
+      ty=Math.max(ty,cam.y+1.45);
+      if(!this.yaInteractuo){
+        this.yaInteractuo=true;
+        mostrarReaccion("🪽 La mantarraya planea suavemente sobre ti");
+      }
+    }else if((d.tipo==="pez"||d.tipo==="payaso"||d.tipo==="foca")&&distReal<4.3&&distReal>0.1){
+      const f=(4.3-distReal)/4.3;
+      const distHuida=d.tipo==="foca"?2.9:2.1;
+      tx+=(vx/distReal)*f*distHuida;
+      tz+=(vz/distReal)*f*distHuida;
+      ty+=f*0.45;
+      suavizado=0.095;
+    }else if(d.tipo==="cangrejo"&&distReal<3.9&&distReal>0.1){
+      const f=(3.9-distReal)/3.9;
+      tx+=(vx/distReal)*f*1.85;
+      tz+=(vz/distReal)*f*1.85;
+      ty=alturaTerreno(tx,tz)+0.02;
+      mirarBuzo=true;
+      suavizado=0.09;
+    }else if(d.tipo==="globo"){
+      const cerca=distReal<4.5;
+      const objInflado=cerca?1.75:1.0;
+      this.inflado+=(objInflado-this.inflado)*0.09;
+      const cuerpo=this.el.querySelector(".globo-cuerpo");
+      const puas=this.el.querySelector(".globo-puas");
+      if(cuerpo)cuerpo.object3D.scale.setScalar(this.inflado);
+      if(puas)puas.object3D.scale.setScalar(cerca?1.22:0.62);
+      if(cerca){
+        mirarBuzo=true;
+        if(!this.yaInteractuo){
+          this.yaInteractuo=true;
+          mostrarReaccion("🐡 ¡El pez globo se infló para protegerse!");
+        }
+      }else{
+        this.yaInteractuo=false;
+      }
+    }else if(d.tipo==="medusa"){
+      const cerca=distReal<5.4;
+      const camp=this.el.querySelector(".medusa-campana");
+      if(camp)camp.setAttribute("material","emissiveIntensity",cerca?1.45:0.55);
+      if(cerca){
+        ty+=0.85;
+        if(!this.yaInteractuo){
+          this.yaInteractuo=true;
+          mostrarReaccion("🪼 La medusa ilumina su cuerpo al sentirte cerca");
+        }
+      }else{
+        this.yaInteractuo=false;
+      }
+    }else if(d.tipo==="pulpo"){
+      const cerca=distReal<5.2;
+      if(cerca!==this.camuflado){
+        this.camuflado=cerca;
+        const nuevoColor=cerca?"#5f5cc4":d.colorBase;
+        this.el.querySelectorAll(".pulpo-piel").forEach(p=>p.setAttribute("material","color",nuevoColor));
+        if(cerca){
+          mostrarReaccion("🐙 El pulpo cambió de color para camuflarse");
+        }
+      }
+      if(cerca)mirarBuzo=true;
+    }else if((d.tipo==="caballito"||d.tipo==="dragon")&&distReal<4.3){
+      ty+=0.32;
+      mirarBuzo=true;
+    }else if(distReal>9.5){
+      this.yaInteractuo=false;
+    }
+
+    const prevX=this.curX,prevY=this.curY,prevZ=this.curZ;
+    this.curX+=(tx-this.curX)*suavizado;
+    this.curZ+=(tz-this.curZ)*suavizado;
+    const pisoMin=alturaTerreno(this.curX,this.curZ)+(d.tipo==="cangrejo"?0.02:d.tipo==="pulpo"?0.14:0.55);
+    this.curY+=(Math.max(pisoMin,ty)-this.curY)*suavizado;
+
+    if(mirarBuzo){
+      const objYaw=Math.atan2(-(cam.z-this.curZ),cam.x-this.curX);
+      this.yawActual+=Math.atan2(Math.sin(objYaw-this.yawActual),Math.cos(objYaw-this.yawActual))*0.1;
+    }else if(!["caballito","dragon","medusa"].includes(d.tipo)){
+      const dx=this.curX-prevX,dz=this.curZ-prevZ;
+      if(Math.hypot(dx,dz)>0.0004){
+        const objYaw=d.tipo==="raya"?Math.atan2(dx,dz):Math.atan2(-dz,dx);
+        this.yawActual+=Math.atan2(Math.sin(objYaw-this.yawActual),Math.cos(objYaw-this.yawActual))*0.085;
+      }
+    }
+
+    if(d.tipo==="delfin"){
+      pitch=THREE.MathUtils.clamp((this.curY-prevY)*12,-0.28,0.28);
+    }
+
+    this.el.object3D.position.set(this.curX,this.curY,this.curZ);
+    if(d.tipo==="raya"){
+      this.el.object3D.rotation.set(pitch,this.yawActual,roll);
+    }else{
+      this.el.object3D.rotation.set(roll,this.yawActual,pitch);
+    }
+  }
+});
+
+// ==========================================
+// CONSTRUCCIÓN DE HITBOXES Y FAUNA 360°
+// ==========================================
+
+function adjuntarInteraccion(parent,ficha,radio,offset="0 0 0"){
+  const hit=document.createElement("a-sphere");
+  hit.setAttribute("class","clickable");
+  hit.setAttribute("radius",radio);
+  hit.setAttribute("position",offset);
+  hit.setAttribute("material","color:#ffffff;transparent:true;opacity:0;depthWrite:false");
+  hit._ficha=ficha;
+  hit.addEventListener("mouseenter",()=>alApuntar(ficha));
+  hit.addEventListener("mouseleave",()=>alSoltarMira(ficha));
+  hit.addEventListener("click",()=>openInfo(ficha));
+  parent.appendChild(hit);
+  return hit;
+}
+
+function crearEntidadAnimal(ficha,pos,opts={}){
+  const escala=opts.escala||1;
+  const color=opts.color||ficha.color;
+  const grupo=document.createElement("a-entity");
+  grupo.setAttribute("position",pos.join(" "));
+  if(escala!==1)grupo.setAttribute("scale",`${escala} ${escala} ${escala}`);
+  modeloAnimal(ficha.tipo,grupo,color);
+
+  const radioBase=opts.hitbox||(
+    ficha.tipo==="ballena"?2.7:
+    ficha.tipo==="raya"?1.95:
+    ficha.tipo==="cangrejo"?0.85:
+    ficha.tipo==="payaso"?0.95:
+    ficha.tipo==="globo"?1.05:1.55
+  );
+  adjuntarInteraccion(grupo,ficha,radioBase,ficha.tipo==="pulpo"?"0 0.45 0":ficha.tipo==="cangrejo"?"0 0.25 0":"0 0 0");
+
+  grupo.setAttribute("vida-marina",{
+    tipo:ficha.tipo,
+    x:pos[0],y:pos[1],z:pos[2],
+    fase:opts.fase??Math.random()*6.28,
+    colorBase:color,
+    radio:opts.radio??1.0
+  });
+  animalesEl.appendChild(grupo);
+}
+
+function poblarFauna(){
+  // 1. Las 12 especies principales
+  especies.forEach((animal,i)=>{
+    crearEntidadAnimal(animal,animal.posicion,{
+      escala:animal.tipo==="ballena"?1.42:1.0,
+      fase:i*1.7
+    });
+  });
+
+  // 2. Compañeros extra de las 12 especies repartidos en todo el mapa 360°
+  const acompanantes=[
+    // Manada de delfines (3 compañeros siguiendo al líder)
+    ["delfin",[-7.6,3.5,-14.3],0.76,"#7fb0d4",3*1.7-0.35],
+    ["delfin",[-7.5,4.05,-11.7],0.72,"#86b8db",3*1.7-0.68],
+    ["delfin",[-9.0,3.65,-13.0],0.68,"#7aaad0",3*1.7-1.02],
+    // Tortugas extra (cerca del barco y atrás-derecha)
+    ["tortuga",[-10.2,3.4,-6.2],0.85,"#3f966a",2.2],
+    ["tortuga",[9.2,2.8,7.4],0.92,"#35855c",4.6],
+    // Mantarrayas extra (alta sobre el barco y costado trasero-izquierdo)
+    ["mantarraya",[-12.5,6.4,-16.5],0.88,"#465c75",1.4],
+    ["mantarraya",[-8.2,5.2,9.8],0.92,"#3f556e",3.9],
+    // Más peces tropicales y azules en laterales y atrás
+    ["pez-tropical",[4.2,2.1,-4.5],0.78,"#f7a81b",0.9],
+    ["pez-tropical",[-9.4,2.4,2.8],0.85,"#ffb533",2.8],
+    ["pez-tropical",[5.8,2.5,9.5],0.84,"#f7a81b",4.4],
+    ["pez-azul",[-5.5,2.5,-6.4],0.82,"#1c7fd6",1.6],
+    ["pez-azul",[11.4,2.6,1.8],0.88,"#248ae3",3.3],
+    ["pez-azul",[-4.4,2.3,10.8],0.85,"#1c7fd6",5.1],
+    // Más caballitos y dragón de mar en praderas
+    ["caballito",[-2.9,1.7,-9.2],0.78,"#edb958",1.1],
+    ["caballito",[-1.1,2.1,-10.9],0.85,"#d99d36",2.9],
+    ["dragon-mar",[3.2,2.0,-11.2],0.82,"#a8c45e",2.1],
+    // Foca y lobo marino acompañantes
+    ["foca",[-7.2,2.6,-23.8],0.84,"#8ea4b5",3.6],
+    ["lobo-marino",[7.4,2.7,-20.8],0.86,"#9e7757",5.0]
+  ];
+  acompanantes.forEach(([id,pos,escala,color,fase])=>{
+    crearEntidadAnimal(mapaEspecies[id],pos,{escala,color,fase});
+  });
+
+  // 3. Medusas bioluminiscentes flotando en 360° (foco especial en zona trasera "Medusas")
+  const medusas=[
+    [-2.5,3.2,11.8,"#7df2ff",1.0],
+    [1.8,4.1,13.6,"#f28cff",1.15],
+    [4.6,2.9,11.2,"#87a8ff",0.88],
+    [-5.8,4.4,13.2,"#7dffda",1.05],
+    [0.2,2.8,9.6,"#ff94c8",0.82],
+    [-16.2,5.6,-6.5,"#7df2ff",0.95],
+    [14.2,4.9,-8.5,"#d894ff",1.0]
+  ];
+  medusas.forEach(([x,y,z,color,escala],i)=>{
+    crearEntidadAnimal(mapaExtras["medusa"],[x,y,z],{color,escala,fase:i*1.1,hitbox:1.15});
+  });
+
+  // 4. Peces globo interactivos (se inflan al acercarte)
+  [[-4.6,1.9,-1.6,1.0],[8.8,2.1,-5.8,0.95],[3.4,2.2,6.8,1.05]].forEach(([x,y,z,esc],i)=>{
+    crearEntidadAnimal(mapaExtras["pez-globo"],[x,y,z],{escala:esc,fase:i*2.1});
+  });
+
+  // 5. Pulpos de arrecife (cambian de color al acercarte)
+  [[-11.8,0.2,-9.8,"#c75c48",1.05],[10.4,0.2,-4.6,"#b84e62",0.98]].forEach(([x,y,z,color,esc],i)=>{
+    crearEntidadAnimal(mapaExtras["pulpo"],[x,alturaTerreno(x,z)+0.16,z],{color,escala:esc,fase:i*2.5,hitbox:1.35});
+  });
+
+  // 6. Peces payaso junto a las anémonas
+  [[-3.6,1.15,1.2],[4.6,1.1,-0.8],[-8.8,1.25,7.4],[8.5,1.2,6.8]].forEach(([x,y,z],i)=>{
+    crearEntidadAnimal(mapaExtras["pez-payaso"],[x,alturaTerreno(x,z)+1.05,z],{escala:1.05,fase:i*1.5});
+  });
+
+  // 7. Cangrejos caminando sobre la arena
+  [[5.8,-2.1],[-9.2,-7.9],[-1.6,-2.8],[3.2,3.4],[-7.2,6.2]].forEach(([x,z],i)=>{
+    crearEntidadAnimal(mapaExtras["cangrejo"],[x,alturaTerreno(x,z)+0.02,z],{escala:1.1,fase:i*1.3});
+  });
+
+  // 8. Hitboxes interactivos de los naufragios
+  const contObj=document.getElementById("objetosInteractivos");
+  hallazgos.forEach(h=>{
+    const yReal=alturaTerreno(h.pos[0],h.pos[2])+h.pos[1];
+    adjuntarInteraccion(contObj,h,h.radio,`${h.pos[0]} ${yReal} ${h.pos[2]}`);
+  });
+}
+poblarFauna();
+
+// ==========================================
+// MIRA RÁPIDA + CLIC / TOQUE DIRECTO + VR
+// ==========================================
+
+let enModoVR=false;
+let objetoApuntado=null;
+const escena=document.querySelector("a-scene");
+const panelInfoVR=document.getElementById("panelInfoVR");
+const btnCerrarVR=document.getElementById("btnCerrarVR");
+const camaraEl=document.getElementById("camera");
+const etiquetaMira=document.getElementById("etiquetaMira");
+const vrMiraTexto=document.getElementById("vrMiraTexto");
+
+function textoPlanoVR(txt){
+  return txt.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[¿¡]/g,"");
+}
+
+function alApuntar(ficha){
+  objetoApuntado=ficha;
+  if(enModoVR){
+    vrMiraTexto.setAttribute("value",textoPlanoVR(ficha.nombre));
+    vrMiraTexto.setAttribute("visible",true);
+  }else{
+    etiquetaMira.innerHTML=`${ficha.emoji||"🔎"} ${ficha.nombre}<small>· clic o mantén</small>`;
+    etiquetaMira.style.display="block";
+  }
+}
+
+function alSoltarMira(ficha){
+  if(objetoApuntado===ficha)objetoApuntado=null;
+  etiquetaMira.style.display="none";
+  vrMiraTexto.setAttribute("visible",false);
+}
+
+function mostrarPanelVR(visible){
+  panelInfoVR.setAttribute("visible",visible);
+  btnCerrarVR.classList.toggle("clickable",visible);
+  if(camaraEl.components&&camaraEl.components.raycaster){
+    camaraEl.components.raycaster.refreshObjects();
+  }
+}
+
+escena.addEventListener("enter-vr",()=>{
+  enModoVR=true;
+  etiquetaMira.style.display="none";
+  document.getElementById("info").style.display="none";
+  document.getElementById("coleccion").style.display="none";
+});
+
+escena.addEventListener("exit-vr",()=>{
+  enModoVR=false;
+  vrMiraTexto.setAttribute("visible",false);
+  mostrarPanelVR(false);
+});
+
+btnCerrarVR.addEventListener("click",()=>closeInfo(true));
+
+// Selección instantánea (0 ms) al hacer clic o tocar directamente cualquier animal u objeto
+const rayPuntero=new THREE.Raycaster();
+const coordPuntero=new THREE.Vector2();
+let toqueInicioX=0,toqueInicioY=0,toqueValido=false;
+
+window.addEventListener("pointerdown",e=>{
+  if(enModoVR||e.target.closest(".panel,#controles,#bienvenida")){
+    toqueValido=false;
+    return;
+  }
+  toqueValido=true;
+  toqueInicioX=e.clientX;
+  toqueInicioY=e.clientY;
+});
+
+window.addEventListener("pointerup",e=>{
+  if(!toqueValido||enModoVR)return;
+  toqueValido=false;
+  if(Math.hypot(e.clientX-toqueInicioX,e.clientY-toqueInicioY)>9)return; // Fue arrastre para mirar
+
+  const camObj=escena.camera;
+  if(camObj){
+    coordPuntero.x=(e.clientX/window.innerWidth)*2-1;
+    coordPuntero.y=-(e.clientY/window.innerHeight)*2+1;
+    rayPuntero.setFromCamera(coordPuntero,camObj);
+    rayPuntero.far=36;
+
+    const meshes=[];
+    document.querySelectorAll(".clickable").forEach(el=>{
+      if(el._ficha&&el.getObject3D("mesh"))meshes.push(el.getObject3D("mesh"));
+    });
+    const impactos=rayPuntero.intersectObjects(meshes,true);
+    if(impactos.length>0){
+      let nodo=impactos[0].object;
+      while(nodo&&(!nodo.el||!nodo.el._ficha))nodo=nodo.parent;
+      if(nodo&&nodo.el&&nodo.el._ficha){
+        openInfo(nodo.el._ficha,true);
+        return;
+      }
+    }
+  }
+  if(objetoApuntado)openInfo(objetoApuntado,true);
+});
+
+async function activarSensores(){
+  if(typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function"){
+    try{await DeviceOrientationEvent.requestPermission();}catch(e){}
+  }
+}
+
+// ==========================================
+// BITÁCORA / COLECCIÓN Y FICHAS
+// ==========================================
+
+function renderLista(contenedorId,lista,conjunto,claseOk){
+  const cont=document.getElementById(contenedorId);
+  cont.innerHTML="";
+  lista.forEach(item=>{
+    const ok=conjunto.has(item.id);
+    const fila=document.createElement("div");
+    fila.className="especie"+(ok?" "+claseOk:"");
+    fila.innerHTML=`<span>${item.emoji||""} ${item.nombre}</span><strong>${ok?"✓ Descubierto":"🔒 Por explorar"}</strong>`;
+    cont.appendChild(fila);
+  });
+}
+
+function actualizarColeccion(){
+  renderLista("listaEspecies",especies,descubiertos,"descubierta");
+  renderLista("listaExtras",faunaExtra,extrasDescubiertos,"descubierta");
+  renderLista("listaHallazgos",hallazgos,hallazgosDescubiertos,"hallazgo-ok");
+  document.getElementById("contador").textContent=`🐚 ${descubiertos.size} / ${especies.length} especies descubiertas`;
+  document.getElementById("tituloPrincipales").textContent=`🐚 Especies principales (${descubiertos.size} / ${especies.length})`;
+  document.getElementById("tituloExtras").textContent=`🌟 Fauna extra del hábitat (${extrasDescubiertos.size} / ${faunaExtra.length})`;
+  document.getElementById("tituloHallazgos").textContent=`🏴‍☠️ Hallazgos marítimos (${hallazgosDescubiertos.size} / ${hallazgos.length})`;
+}
+
+function mostrarAviso(titulo,nombre){
+  const aviso=document.getElementById("aviso");
+  document.getElementById("avisoTitulo").textContent=titulo;
+  document.getElementById("avisoTexto").textContent=nombre;
+  aviso.style.display="block";
+  clearTimeout(temporizadorAviso);
+  temporizadorAviso=setTimeout(()=>aviso.style.display="none",2500);
+}
+
+function openInfo(item,forzar=false){
+  if(!forzar&&performance.now()-ultimoCierre<900)return;
+
+  if(item.categoria==="especie"&&!descubiertos.has(item.id)){
+    descubiertos.add(item.id);
+    mostrarAviso("✨ ¡Nueva especie descubierta!",item.nombre);
+    sonidoDescubrimiento();
+    actualizarColeccion();
+  }else if(item.categoria==="extra"&&!extrasDescubiertos.has(item.id)){
+    extrasDescubiertos.add(item.id);
+    mostrarAviso("🌟 ¡Fauna extra avistada!",item.nombre);
+    sonidoDescubrimiento();
+    actualizarColeccion();
+  }else if(item.categoria==="hallazgo"&&!hallazgosDescubiertos.has(item.id)){
+    hallazgosDescubiertos.add(item.id);
+    mostrarAviso("🏴‍☠️ ¡Hallazgo marítimo!",item.nombre);
+    sonidoTesoro();
+    actualizarColeccion();
+  }
+
+  const badge=document.getElementById("infoTipo");
+  badge.className=item.categoria==="hallazgo"?"hallazgo":item.categoria==="extra"?"extra":"";
+  const textoBadge=item.categoria==="hallazgo"?"🏴‍☠️ Hallazgo marítimo":item.categoria==="extra"?"🌟 Fauna extra del hábitat":"🐚 Especie de colección";
+  badge.textContent=textoBadge;
+
+  document.getElementById("animalNombre").textContent=`${item.emoji||""} ${item.nombre}`;
+  document.getElementById("animalDescripcion").textContent=item.descripcion;
+  document.getElementById("animalHabitat").textContent=item.habitat;
+  document.getElementById("animalAlimentacion").textContent=item.alimento;
+  document.getElementById("animalDato").textContent=item.dato;
+
+  if(enModoVR){
+    document.getElementById("vrTipo").setAttribute("value",textoPlanoVR(textoBadge.replace(/^[^\w]+/,"")));
+    document.getElementById("vrTitulo").setAttribute("value",textoPlanoVR(item.nombre));
+    document.getElementById("vrTexto").setAttribute("value",textoPlanoVR(`${item.descripcion}\n\n${item.habitat}\n${item.alimento}\n${item.dato}`));
+    mostrarPanelVR(true);
+  }else{
+    document.getElementById("info").style.display="block";
+  }
+  cambiarAmbiente(true);
+}
+
+function closeInfo(registrarTiempo=false){
+  if(registrarTiempo)ultimoCierre=performance.now();
+  document.getElementById("info").style.display="none";
+  mostrarPanelVR(false);
+  cambiarAmbiente(false);
+}
+
+function abrirColeccion(){
+  document.getElementById("coleccion").style.display="block";
+  document.getElementById("info").style.display="none";
+}
+
+function cerrarColeccion(){
+  document.getElementById("coleccion").style.display="none";
+}
+actualizarColeccion();
+
+// ==========================================
+// ZONAS
+// ==========================================
+
+const posicionesZonas={
+  "Inicio":[0,1.85,5],
+  "Arrecife":[0.5,2.0,-1.0],
+  "Barco pirata":[-9.4,2.3,-3.2],
+  "Lancha":[4.4,1.9,1.2],
+  "Mamíferos":[-4.2,3.2,-9.2],
+  "Caballitos":[0,1.95,-7.2],
+  "Tortugas":[5.4,2.2,-5.2],
+  "Medusas":[0.4,2.8,5.8]
+};
+
+function goZone(zona){
+  document.getElementById("cameraRig").setAttribute("position",posicionesZonas[zona].join(" "));
+  document.getElementById("zonaActual").textContent="📍 Zona: "+zona;
+  closeInfo(false);
+  cerrarColeccion();
+  if(zona==="Medusas")mostrarReaccion("🪼 Gira hacia el sur (detrás de ti) para ver las medusas");
+}
+
+// ==========================================
+// MOVIMIENTO TÁCTIL Y BRÚJULA
+// ==========================================
+
+function move(x,z){
+  const rig=document.getElementById("cameraRig");
+  const rot=camaraEl.getAttribute("rotation");
+  const ang=THREE.MathUtils.degToRad(rot.y);
+  const p=rig.getAttribute("position");
+  const nx=THREE.MathUtils.clamp(p.x+(x*Math.cos(ang)+z*Math.sin(ang))*0.52,-32,32);
+  const nz=THREE.MathUtils.clamp(p.z+(-x*Math.sin(ang)+z*Math.cos(ang))*0.52,-32,24);
+  rig.setAttribute("position",{x:nx,y:Math.max(alturaTerreno(nx,nz)+1.15,p.y),z:nz});
+}
+
+function mantenerMovimiento(id,x,z){
+  const boton=document.getElementById(id);
+  let intervalo;
+  const iniciar=e=>{e.preventDefault();if(intervalo)return;move(x,z);intervalo=setInterval(()=>move(x,z),95);};
+  const detener=()=>{clearInterval(intervalo);intervalo=null;};
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>boton.addEventListener(ev,detener));
+  boton.addEventListener("pointerdown",iniciar);
+}
+mantenerMovimiento("adelante",0,-1);
+mantenerMovimiento("atras",0,1);
+mantenerMovimiento("izquierda",-1,0);
+mantenerMovimiento("derecha",1,0);
+
+setInterval(()=>{
+  const rot=camaraEl&&camaraEl.getAttribute("rotation");
+  if(!rot)return;
+  const rumbo=((360-rot.y)%360+360)%360;
+  document.getElementById("aguja").style.transform=`rotate(${rumbo}deg)`;
+  document.getElementById("grados").textContent=`Dirección: ${Math.round(rumbo)}°`;
+},140);
+
+// ==========================================
+// AUDIO SUBMARINO Y SONIDOS DE REACCIÓN
+// ==========================================
+
+function puedeSonar(clave,ms){
+  const ahora=performance.now();
+  if(!audioContext||!sonidoActivo||(cooldownSonidos[clave]&&ahora-cooldownSonidos[clave]<ms))return false;
+  cooldownSonidos[clave]=ahora;
+  return true;
+}
+
+function crearAudio(){
+  if(audioContext){audioContext.resume();return;}
+  audioContext=new(window.AudioContext||window.webkitAudioContext)();
+
+  const buffer=audioContext.createBuffer(1,audioContext.sampleRate*3,audioContext.sampleRate);
+  const datos=buffer.getChannelData(0);
+  for(let i=0;i<datos.length;i++)datos[i]=(Math.random()*2-1)*0.25;
+
+  const ruido=audioContext.createBufferSource();
+  ruido.buffer=buffer;ruido.loop=true;
+  const filtro=audioContext.createBiquadFilter();
+  filtro.type="lowpass";filtro.frequency.value=350;
+  const vol=audioContext.createGain();
+  vol.gain.value=sonidoActivo?0.035:0;
+  ruido.connect(filtro);filtro.connect(vol);vol.connect(audioContext.destination);
+  ruido.start();
+  ambienteNormal=vol;
+
+  const osc=audioContext.createOscillator();
+  const volMus=audioContext.createGain();
+  osc.type="sine";osc.frequency.value=110;
+  volMus.gain.value=sonidoActivo?0.018:0;
+  osc.connect(volMus);volMus.connect(audioContext.destination);
+  osc.start();
+  ambienteLectura=volMus;
+
+  setInterval(()=>{
+    if(!sonidoActivo||!audioContext)return;
+    const o=audioContext.createOscillator(),g=audioContext.createGain(),t=audioContext.currentTime;
+    o.type="sine";
+    o.frequency.setValueAtTime(340+Math.random()*120,t);
+    o.frequency.exponentialRampToValueAtTime(720,t+0.18);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(0.022,t+0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.2);
+    o.connect(g);g.connect(audioContext.destination);
+    o.start(t);o.stop(t+0.22);
+  },4200);
+}
+
+function sonidoDescubrimiento(){
+  if(!audioContext||!sonidoActivo)return;
+  [523,659,784].forEach((f,i)=>{
+    const o=audioContext.createOscillator(),g=audioContext.createGain(),t=audioContext.currentTime+i*0.1;
+    o.type="sine";o.frequency.value=f;
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(0.11,t+0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.44);
+    o.connect(g);g.connect(audioContext.destination);
+    o.start(t);o.stop(t+0.48);
+  });
+}
+
+function sonidoTesoro(){
+  if(!puedeSonar("tesoro",3500))return;
+  [784,988,1175,1568].forEach((f,i)=>{
+    const o=audioContext.createOscillator(),g=audioContext.createGain(),t=audioContext.currentTime+i*0.075;
+    o.type="triangle";o.frequency.value=f;
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(0.07,t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.36);
+    o.connect(g);g.connect(audioContext.destination);
+    o.start(t);o.stop(t+0.38);
+  });
+}
+
+function sonidoDelfin(){
+  if(!puedeSonar("delfin",6000))return;
+  const o=audioContext.createOscillator(),g=audioContext.createGain(),t=audioContext.currentTime;
+  o.type="sine";
+  o.frequency.setValueAtTime(1150,t);
+  o.frequency.exponentialRampToValueAtTime(1920,t+0.16);
+  o.frequency.exponentialRampToValueAtTime(1380,t+0.32);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(0.045,t+0.04);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.36);
+  o.connect(g);g.connect(audioContext.destination);
+  o.start(t);o.stop(t+0.38);
+}
+
+function sonidoBallena(){
+  if(!puedeSonar("ballena",11000))return;
+  const o=audioContext.createOscillator(),g=audioContext.createGain(),t=audioContext.currentTime;
+  o.type="sine";
+  o.frequency.setValueAtTime(145,t);
+  o.frequency.exponentialRampToValueAtTime(92,t+1.4);
+  o.frequency.exponentialRampToValueAtTime(118,t+2.4);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(0.085,t+0.45);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+2.5);
+  o.connect(g);g.connect(audioContext.destination);
+  o.start(t);o.stop(t+2.6);
+}
+
+function cambiarAmbiente(alLeer){
+  if(!audioContext||!sonidoActivo)return;
+  const t=audioContext.currentTime;
+  ambienteNormal.gain.cancelScheduledValues(t);
+  ambienteLectura.gain.cancelScheduledValues(t);
+  ambienteNormal.gain.setTargetAtTime(alLeer?0.015:0.035,t,0.7);
+  ambienteLectura.gain.setTargetAtTime(alLeer?0.038:0.018,t,0.7);
+}
+
+function alternarAudio(){
+  sonidoActivo=!sonidoActivo;
+  if(audioContext){
+    const t=audioContext.currentTime;
+    ambienteNormal.gain.setTargetAtTime(sonidoActivo?0.035:0,t,0.2);
+    ambienteLectura.gain.setTargetAtTime(sonidoActivo?0.018:0,t,0.2);
+  }
+  document.getElementById("btnAudio").textContent=sonidoActivo?"🔊 Sonido":"🔇 Sonido";
+}
+
+// Registrar enfriamiento al cerrar desde el botón HTML
+document.querySelector("#info button").setAttribute("onclick","closeInfo(true)");
+
+document.getElementById("comenzar").addEventListener("click",async ()=>{
+  await activarSensores();
+  crearAudio();
+  document.getElementById("bienvenida").style.display="none";
+});
+</script>
+</body>
+</html>
